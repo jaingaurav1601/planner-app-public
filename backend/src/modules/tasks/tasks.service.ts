@@ -3,6 +3,7 @@ import { prisma } from '../../config/database'
 import { AppError } from '../../utils/errors'
 import { Prisma } from '@prisma/client'
 import { handleTaskCompletion } from '../streaks/streaks.service'
+import { checkGoalsForTask } from '../goals/goals.service'
 
 const TASK_SELECT = {
   id: true,
@@ -154,6 +155,8 @@ export async function completeTask(id: string, userId: string) {
   })
 
   const streakUpdated = await handleTaskCompletion(userId, new Date())
+
+  await checkGoalsForTask(id, userId)
 
   return { task, streakUpdated }
 }

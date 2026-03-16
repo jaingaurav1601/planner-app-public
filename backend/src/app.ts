@@ -9,6 +9,7 @@ import authRouter from './modules/auth/auth.router'
 import tasksRouter from './modules/tasks/tasks.router'
 import categoriesRouter from './modules/categories/categories.router'
 import streaksRouter from './modules/streaks/streaks.router'
+import goalsRouter from './modules/goals/goals.router'
 
 const app = express()
 
@@ -27,6 +28,7 @@ app.use('/api/auth', authRouter)
 app.use('/api/tasks', tasksRouter)
 app.use('/api/categories', categoriesRouter)
 app.use('/api/streaks', streaksRouter)
+app.use('/api/goals', goalsRouter)
 
 app.use(errorMiddleware)
 
