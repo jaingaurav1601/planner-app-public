@@ -19,6 +19,7 @@ export function DashboardGrid() {
   return (
     <div className="space-y-6">
       {/* Stats Row */}
+      <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Overview</p>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatsCard
           title="Total Tasks"
@@ -44,6 +45,7 @@ export function DashboardGrid() {
       )}
 
       {/* Streak + Goals Row */}
+      <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Progress</p>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <StreakWidget
           currentStreak={streakData?.currentStreak ?? 0}
@@ -63,6 +65,7 @@ export function DashboardGrid() {
       </div>
 
       {/* Tasks + Activity Row */}
+      <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Today</p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <TodayTasksList />
         <ActivityFeed />

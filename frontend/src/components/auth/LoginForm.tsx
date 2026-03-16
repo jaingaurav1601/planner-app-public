@@ -48,7 +48,7 @@ export default function LoginForm() {
   }
 
   return (
-    <Card className="w-full max-w-md">
+    <Card className="w-full max-w-md bg-[#111827] border border-[#1e2d40] rounded-2xl shadow-2xl">
       <CardHeader>
         <CardTitle>Welcome back</CardTitle>
         <CardDescription>Sign in to your Planner App account</CardDescription>
@@ -62,6 +62,7 @@ export default function LoginForm() {
               type="text"
               autoComplete="email"
               placeholder="you@example.com"
+              className="bg-[#0d1117] border-[#1e2d40] text-white placeholder:text-slate-600 focus:border-indigo-500"
               {...register('email')}
             />
             {errors.email && <p className="text-sm text-red-500">{errors.email.message}</p>}
@@ -72,6 +73,7 @@ export default function LoginForm() {
               id="password"
               type="password"
               placeholder="••••••••"
+              className="bg-[#0d1117] border-[#1e2d40] text-white placeholder:text-slate-600 focus:border-indigo-500"
               {...register('password')}
             />
             {errors.password && <p className="text-sm text-red-500">{errors.password.message}</p>}

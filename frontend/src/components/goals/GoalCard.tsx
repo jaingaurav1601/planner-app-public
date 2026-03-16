@@ -10,15 +10,15 @@ interface GoalCardProps {
 }
 
 const typeColors: Record<string, string> = {
-  DAILY: 'bg-amber-100 text-amber-800 border-amber-200',
-  WEEKLY: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+  DAILY: 'bg-amber-950 text-amber-400 border-amber-800',
+  WEEKLY: 'bg-indigo-950 text-indigo-400 border-indigo-800',
 }
 
 const statusColors: Record<string, string> = {
-  ACTIVE: 'bg-green-100 text-green-800 border-green-200',
-  COMPLETED: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  FAILED: 'bg-red-100 text-red-800 border-red-200',
-  ARCHIVED: 'bg-gray-100 text-gray-600 border-gray-200',
+  ACTIVE: 'bg-emerald-950 text-emerald-400 border-emerald-800',
+  COMPLETED: 'bg-emerald-950 text-emerald-400 border-emerald-800',
+  FAILED: 'bg-red-950 text-red-400 border-red-800',
+  ARCHIVED: 'bg-slate-800 text-slate-400 border-slate-700',
 }
 
 const progressBarColors: Record<string, string> = {
@@ -27,8 +27,10 @@ const progressBarColors: Record<string, string> = {
 }
 
 export function GoalCard({ goal, progress, onDelete }: GoalCardProps) {
+  const accentBorder = goal.type === 'DAILY' ? 'border-l-4 border-amber-500' : 'border-l-4 border-indigo-500'
+
   return (
-    <Card className="hover:shadow-md transition-shadow">
+    <Card className={`bg-[#111827] border border-[#1e2d40] hover:shadow-md transition-shadow ${accentBorder}`}>
       <CardContent className="p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
@@ -64,7 +66,7 @@ export function GoalCard({ goal, progress, onDelete }: GoalCardProps) {
               <span className="text-muted-foreground">Progress</span>
               <span className="font-semibold">{progress.percentage}%</span>
             </div>
-            <div className="h-2 rounded-full bg-muted overflow-hidden">
+            <div className="h-2 rounded-full bg-[#1e2d40] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all ${progressBarColors[goal.type] ?? 'bg-primary'}`}
                 style={{ width: `${Math.min(progress.percentage, 100)}%` }}

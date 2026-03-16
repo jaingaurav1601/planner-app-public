@@ -53,7 +53,7 @@ export default function RegisterForm() {
   }
 
   return (
-    <Card className="w-full max-w-md">
+    <Card className="w-full max-w-md bg-[#111827] border border-[#1e2d40] rounded-2xl shadow-2xl">
       <CardHeader>
         <CardTitle>Create an account</CardTitle>
         <CardDescription>Sign up for Planner App</CardDescription>
@@ -66,6 +66,7 @@ export default function RegisterForm() {
               id="name"
               type="text"
               placeholder="John Doe"
+              className="bg-[#0d1117] border-[#1e2d40] text-white placeholder:text-slate-600 focus:border-indigo-500"
               {...register('name')}
             />
             {errors.name && <p className="text-sm text-red-500">{errors.name.message}</p>}
@@ -76,6 +77,7 @@ export default function RegisterForm() {
               id="email"
               type="email"
               placeholder="you@example.com"
+              className="bg-[#0d1117] border-[#1e2d40] text-white placeholder:text-slate-600 focus:border-indigo-500"
               {...register('email')}
             />
             {errors.email && <p className="text-sm text-red-500">{errors.email.message}</p>}
@@ -86,6 +88,7 @@ export default function RegisterForm() {
               id="password"
               type="password"
               placeholder="••••••••"
+              className="bg-[#0d1117] border-[#1e2d40] text-white placeholder:text-slate-600 focus:border-indigo-500"
               {...register('password')}
             />
             {errors.password && <p className="text-sm text-red-500">{errors.password.message}</p>}
@@ -96,6 +99,7 @@ export default function RegisterForm() {
               id="confirmPassword"
               type="password"
               placeholder="••••••••"
+              className="bg-[#0d1117] border-[#1e2d40] text-white placeholder:text-slate-600 focus:border-indigo-500"
               {...register('confirmPassword')}
             />
             {errors.confirmPassword && <p className="text-sm text-red-500">{errors.confirmPassword.message}</p>}

@@ -10,17 +10,17 @@ interface StatsCardProps {
 
 export function StatsCard({ title, value, subtitle, icon }: StatsCardProps) {
   return (
-    <Card>
+    <Card className="bg-[#111827] border border-[#1e2d40] rounded-xl">
       <CardHeader>
-        <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+        <CardTitle className="text-sm font-medium text-slate-400 flex items-center gap-2">
           {icon && <span>{icon}</span>}
           {title}
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="text-3xl font-bold">{value}</div>
+        <div className="text-3xl font-bold text-white" style={{ fontFamily: "'Syne', sans-serif" }}>{value}</div>
         {subtitle && (
-          <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
+          <p className="text-sm text-slate-400 mt-1">{subtitle}</p>
         )}
       </CardContent>
     </Card>

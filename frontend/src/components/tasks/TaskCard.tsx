@@ -13,7 +13,7 @@ export function TaskCard({ task, onDelete }: TaskCardProps) {
   const isDone = task.status === 'DONE'
 
   return (
-    <Card className={isDone ? 'opacity-60' : ''}>
+    <Card className={`bg-[#111827] border border-[#1e2d40] rounded-lg hover:border-indigo-500/50 transition-colors ${isDone ? 'opacity-60' : ''}`}>
       <CardContent className="py-3 px-4 flex items-start gap-3">
         <TaskCompletionToggle task={task} />
         <div className="flex-1 min-w-0">

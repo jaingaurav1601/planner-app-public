@@ -5,11 +5,11 @@ import { AuthGuard } from '@/components/auth/AuthGuard'
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthGuard>
-      <div className="flex min-h-screen bg-slate-50">
+      <div className="flex min-h-screen bg-[#0a0f1e]">
         <Sidebar />
         <div className="flex-1 flex flex-col">
           <TopNav />
-          <main className="flex-1 p-6 overflow-auto">{children}</main>
+          <main className="flex-1 p-6 overflow-auto bg-[#0a0f1e]">{children}</main>
         </div>
       </div>
     </AuthGuard>

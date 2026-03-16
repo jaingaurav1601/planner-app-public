@@ -16,9 +16,9 @@ export function Sidebar() {
   const pathname = usePathname()
 
   return (
-    <aside className="w-64 min-h-screen bg-slate-900 text-white flex flex-col">
-      <div className="p-6 border-b border-slate-700">
-        <h1 className="text-xl font-bold text-indigo-400">Planner App</h1>
+    <aside className="w-60 min-h-screen bg-[#0d1117] border-r border-[#1e2d40] text-white flex flex-col">
+      <div className="p-6 border-b border-[#1e2d40]">
+        <h1 className="text-xl font-semibold tracking-tight text-indigo-400" style={{ fontFamily: "'Syne', sans-serif" }}>Planner App</h1>
         <p className="text-xs text-slate-400 mt-1">Stay on track</p>
       </div>
       <nav className="flex-1 p-4 space-y-1">
@@ -30,7 +30,7 @@ export function Sidebar() {
               'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
               pathname === href || pathname.startsWith(href + '/')
                 ? 'bg-indigo-600 text-white'
-                : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                : 'text-slate-300 hover:bg-[#1a2235] hover:text-white'
             )}
           >
             <Icon size={18} />
