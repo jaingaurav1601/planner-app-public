@@ -12,8 +12,8 @@ import { useAnalyticsSummary } from '@/hooks/useAnalytics'
 
 export function DashboardGrid() {
   const { data: streakData, isLoading: streakLoading, isError: streakError } = useStreaks()
-  const { data: todayGoal } = useTodayGoal()
-  const { data: weekGoal } = useThisWeekGoal()
+  const { data: todayGoal, isError: todayGoalError } = useTodayGoal()
+  const { data: weekGoal, isError: weekGoalError } = useThisWeekGoal()
   const { data: summary, isLoading: summaryLoading, isError: summaryError } = useAnalyticsSummary()
 
   return (
@@ -39,7 +39,7 @@ export function DashboardGrid() {
         />
       </div>
 
-      {(summaryError || streakError) && (
+      {(summaryError || streakError || todayGoalError || weekGoalError) && (
         <p className="text-sm text-destructive">Failed to load</p>
       )}
 

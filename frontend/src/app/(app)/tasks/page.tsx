@@ -24,7 +24,7 @@ export default function TasksPage() {
   if (status) params.status = status
   if (priority) params.priority = priority
 
-  const { data, isLoading } = useTasks(Object.keys(params).length > 0 ? params : undefined)
+  const { data, isLoading, isError } = useTasks(Object.keys(params).length > 0 ? params : undefined)
 
   return (
     <div className="p-4 md:p-6">
@@ -42,6 +42,7 @@ export default function TasksPage() {
         onPriorityChange={setPriority}
       />
 
+      {isError && <p className="text-sm text-destructive mb-4">Failed to load tasks. Please try again.</p>}
       <TaskList tasks={data?.tasks ?? []} isLoading={isLoading} />
 
       <TaskForm
