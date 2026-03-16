@@ -1,7 +1,7 @@
 import { Request, Response } from 'express'
 import { AuthenticatedRequest } from '../../middleware/auth.middleware'
 import { successResponse } from '../../utils/apiResponse'
-import { getTasks, getTodayTasks, getTaskById, createTask, updateTask, deleteTask } from './tasks.service'
+import { getTasks, getTodayTasks, getTaskById, createTask, updateTask, deleteTask, completeTask } from './tasks.service'
 import { taskQuerySchema } from './tasks.schema'
 
 export async function listTasks(req: Request, res: Response): Promise<void> {
@@ -39,4 +39,10 @@ export async function remove(req: Request, res: Response): Promise<void> {
   const userId = (req as AuthenticatedRequest).user.id
   await deleteTask(req.params['id'] as string, userId)
   res.json(successResponse(null, 'Task deleted'))
+}
+
+export async function complete(req: Request, res: Response): Promise<void> {
+  const userId = (req as AuthenticatedRequest).user.id
+  const result = await completeTask(req.params['id'] as string, userId)
+  res.json(successResponse(result))
 }

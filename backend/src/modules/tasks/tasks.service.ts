@@ -2,6 +2,7 @@ import { startOfDay, endOfDay } from 'date-fns'
 import { prisma } from '../../config/database'
 import { AppError } from '../../utils/errors'
 import { Prisma } from '@prisma/client'
+import { handleTaskCompletion } from '../streaks/streaks.service'
 
 const TASK_SELECT = {
   id: true,
@@ -139,4 +140,20 @@ export async function deleteTask(id: string, userId: string) {
   const existing = await prisma.task.findFirst({ where: { id, userId } })
   if (!existing) throw new AppError('Task not found', 404)
   await prisma.task.delete({ where: { id } })
+}
+
+export async function completeTask(id: string, userId: string) {
+  const existing = await prisma.task.findFirst({ where: { id, userId } })
+  if (!existing) throw new AppError('Task not found', 404)
+  if (existing.status === 'DONE') throw new AppError('Task is already completed', 400)
+
+  const task = await prisma.task.update({
+    where: { id },
+    data: { status: 'DONE', completedAt: new Date() },
+    select: TASK_SELECT,
+  })
+
+  const streakUpdated = await handleTaskCompletion(userId, new Date())
+
+  return { task, streakUpdated }
 }
