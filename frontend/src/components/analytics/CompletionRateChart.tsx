@@ -10,7 +10,7 @@ import {
   Tooltip,
   Legend,
 } from 'recharts'
-import { format } from 'date-fns'
+import { formatChartDate } from '@/lib/chart-utils'
 
 interface CompletionRateDataPoint {
   date: string
@@ -34,13 +34,7 @@ export function CompletionRateChart({ data }: CompletionRateChartProps) {
 
   const formatted = data.map((d) => ({
     ...d,
-    label: (() => {
-      try {
-        return format(new Date(d.date), 'MMM d')
-      } catch {
-        return d.date
-      }
-    })(),
+    label: formatChartDate(d.date),
     ratePercent: Math.round(d.rate * 100),
   }))
 

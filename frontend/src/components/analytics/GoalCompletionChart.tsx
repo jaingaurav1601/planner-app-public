@@ -10,13 +10,7 @@ import {
   Tooltip,
   Legend,
 } from 'recharts'
-
-interface GoalCompletionDataPoint {
-  label?: string
-  title?: string
-  total: number
-  completed: number
-}
+import type { GoalCompletionDataPoint } from '@/types/analytics.types'
 
 interface GoalCompletionChartProps {
   data: GoalCompletionDataPoint[]
@@ -31,14 +25,9 @@ export function GoalCompletionChart({ data }: GoalCompletionChartProps) {
     )
   }
 
-  const formatted = data.map((d) => ({
-    ...d,
-    name: d.label ?? d.title ?? 'Goal',
-  }))
-
   return (
     <ResponsiveContainer width="100%" height={240}>
-      <BarChart data={formatted} margin={{ top: 4, right: 16, bottom: 4, left: 0 }}>
+      <BarChart data={data} margin={{ top: 4, right: 16, bottom: 4, left: 0 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
         <XAxis dataKey="name" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
         <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={32} />

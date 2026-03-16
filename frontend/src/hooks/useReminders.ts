@@ -17,10 +17,10 @@ export function useCreateReminder() {
   })
 }
 
-export function useDeleteReminder() {
+export function useDeleteReminder(taskId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => remindersService.deleteReminder(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['reminders'] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['reminders', taskId] }),
   })
 }

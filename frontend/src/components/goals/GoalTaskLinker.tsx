@@ -1,16 +1,18 @@
 'use client'
 import React from 'react'
-import { useLinkTaskToGoal } from '@/hooks/useGoals'
+import { useLinkTaskToGoal, useUnlinkTaskFromGoal } from '@/hooks/useGoals'
 import { useTasks } from '@/hooks/useTasks'
 import type { Goal } from '@/types/goal.types'
 
 interface GoalTaskLinkerProps {
   goal: Goal
+  linkedTaskIds: string[]
 }
 
-export function GoalTaskLinker({ goal }: GoalTaskLinkerProps) {
+export function GoalTaskLinker({ goal, linkedTaskIds }: GoalTaskLinkerProps) {
   const { data: tasksData, isLoading } = useTasks()
   const linkTask = useLinkTaskToGoal()
+  const unlinkTask = useUnlinkTaskFromGoal()
 
   const tasks = tasksData?.tasks ?? []
 
@@ -30,9 +32,12 @@ export function GoalTaskLinker({ goal }: GoalTaskLinkerProps) {
           <input
             type="checkbox"
             className="h-4 w-4 rounded border-gray-300"
+            checked={linkedTaskIds.includes(task.id)}
             onChange={(e) => {
               if (e.target.checked) {
                 linkTask.mutate({ goalId: goal.id, taskId: task.id })
+              } else {
+                unlinkTask.mutate({ goalId: goal.id, taskId: task.id })
               }
             }}
           />

@@ -1,5 +1,5 @@
 'use client'
-import React from 'react'
+import React, { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -9,12 +9,17 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useCreateGoal } from '@/hooks/useGoals'
 
-const goalSchema = z.object({
-  title: z.string().min(1, 'Title is required'),
-  type: z.enum(['DAILY', 'WEEKLY']),
-  startDate: z.string().min(1, 'Start date is required'),
-  targetDate: z.string().min(1, 'Target date is required'),
-})
+const goalSchema = z
+  .object({
+    title: z.string().min(1, 'Title is required'),
+    type: z.enum(['DAILY', 'WEEKLY']),
+    startDate: z.string().min(1, 'Start date is required'),
+    targetDate: z.string().min(1, 'Target date is required'),
+  })
+  .refine(
+    (data) => new Date(data.targetDate) >= new Date(data.startDate),
+    { message: 'Target date must be on or after start date', path: ['targetDate'] }
+  )
 
 type GoalFormValues = z.infer<typeof goalSchema>
 
@@ -30,6 +35,8 @@ export function GoalForm({ open, onClose }: GoalFormProps) {
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<GoalFormValues>({
     resolver: zodResolver(goalSchema),
@@ -39,6 +46,16 @@ export function GoalForm({ open, onClose }: GoalFormProps) {
       targetDate: new Date().toISOString().split('T')[0],
     },
   })
+
+  const goalType = watch('type')
+  useEffect(() => {
+    if (goalType === 'WEEKLY') {
+      const start = watch('startDate') || new Date().toISOString().split('T')[0]
+      const target = new Date(start)
+      target.setDate(target.getDate() + 7)
+      setValue('targetDate', target.toISOString().split('T')[0])
+    }
+  }, [goalType])
 
   const onSubmit = async (values: GoalFormValues) => {
     await createGoal.mutateAsync(values)

@@ -1,11 +1,14 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { notificationsService } from '@/services/notifications.service'
+import { useAuthStore } from '@/store/authStore'
 
 export function useNotifications(params?: { read?: boolean }) {
+  const accessToken = useAuthStore((s) => s.accessToken)
   return useQuery({
     queryKey: ['notifications', params],
     queryFn: () => notificationsService.getNotifications(params),
     refetchInterval: 30000,
+    enabled: !!accessToken,
   })
 }
 
