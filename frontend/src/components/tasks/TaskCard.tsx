@@ -1,0 +1,56 @@
+import React from 'react'
+import { Card, CardContent } from '@/components/ui/card'
+import { TaskPriorityBadge } from './TaskPriorityBadge'
+import { TaskCompletionToggle } from './TaskCompletionToggle'
+import type { Task } from '@/types/task.types'
+
+interface TaskCardProps {
+  task: Task
+  onDelete?: (id: string) => void
+}
+
+export function TaskCard({ task, onDelete }: TaskCardProps) {
+  const isDone = task.status === 'DONE'
+
+  return (
+    <Card className={isDone ? 'opacity-60' : ''}>
+      <CardContent className="py-3 px-4 flex items-start gap-3">
+        <TaskCompletionToggle task={task} />
+        <div className="flex-1 min-w-0">
+          <p
+            className={`font-medium truncate ${isDone ? 'line-through text-muted-foreground' : ''}`}
+          >
+            {task.title}
+          </p>
+          {task.description && (
+            <p className="text-sm text-muted-foreground truncate mt-0.5">{task.description}</p>
+          )}
+          <div className="flex items-center gap-2 mt-2">
+            <TaskPriorityBadge priority={task.priority} />
+            <span className="text-xs text-muted-foreground capitalize">
+              {task.status.replace('_', ' ')}
+            </span>
+            {task.dueDate && (
+              <span className="text-xs text-muted-foreground">
+                Due: {new Date(task.dueDate).toLocaleDateString()}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-1 flex-shrink-0">
+          {onDelete && (
+            <button
+              type="button"
+              onClick={() => onDelete(task.id)}
+              className="text-xs text-destructive hover:underline ml-2"
+            >
+              Delete
+            </button>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+export default TaskCard

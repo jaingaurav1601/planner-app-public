@@ -1,3 +1,53 @@
+'use client'
+
+import React, { useState, useEffect } from 'react'
+import { Button } from '@/components/ui/button'
+import { TaskList } from '@/components/tasks/TaskList'
+import { TaskFilters } from '@/components/tasks/TaskFilters'
+import { TaskForm } from '@/components/tasks/TaskForm'
+import { useTasks } from '@/hooks/useTasks'
+
 export default function TasksPage() {
-  return <div className="p-4"><h1 className="text-2xl font-bold">Tasks</h1><p className="text-muted-foreground mt-2">Coming soon</p></div>
+  const [searchInput, setSearchInput] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [status, setStatus] = useState('')
+  const [priority, setPriority] = useState('')
+  const [isFormOpen, setIsFormOpen] = useState(false)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchInput), 400)
+    return () => clearTimeout(timer)
+  }, [searchInput])
+
+  const params: Record<string, string> = {}
+  if (debouncedSearch) params.search = debouncedSearch
+  if (status) params.status = status
+  if (priority) params.priority = priority
+
+  const { data, isLoading } = useTasks(Object.keys(params).length > 0 ? params : undefined)
+
+  return (
+    <div className="p-4 md:p-6">
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-bold">Tasks</h1>
+        <Button onClick={() => setIsFormOpen(true)}>+ New Task</Button>
+      </div>
+
+      <TaskFilters
+        search={searchInput}
+        status={status}
+        priority={priority}
+        onSearchChange={setSearchInput}
+        onStatusChange={setStatus}
+        onPriorityChange={setPriority}
+      />
+
+      <TaskList tasks={data?.tasks ?? []} isLoading={isLoading} />
+
+      <TaskForm
+        open={isFormOpen}
+        onOpenChange={setIsFormOpen}
+      />
+    </div>
+  )
 }
