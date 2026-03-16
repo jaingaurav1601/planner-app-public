@@ -1,0 +1,17 @@
+import { Sidebar } from '@/components/layout/Sidebar'
+import { TopNav } from '@/components/layout/TopNav'
+import { AuthGuard } from '@/components/auth/AuthGuard'
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <AuthGuard>
+      <div className="flex min-h-screen bg-slate-50">
+        <Sidebar />
+        <div className="flex-1 flex flex-col">
+          <TopNav />
+          <main className="flex-1 p-6 overflow-auto">{children}</main>
+        </div>
+      </div>
+    </AuthGuard>
+  )
+}
