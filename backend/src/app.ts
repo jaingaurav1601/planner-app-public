@@ -12,6 +12,7 @@ import streaksRouter from './modules/streaks/streaks.router'
 import goalsRouter from './modules/goals/goals.router'
 import remindersRouter from './modules/reminders/reminders.router'
 import notificationsRouter from './modules/notifications/notifications.router'
+import analyticsRouter from './modules/analytics/analytics.router'
 
 const app = express()
 
@@ -33,6 +34,7 @@ app.use('/api/streaks', streaksRouter)
 app.use('/api/goals', goalsRouter)
 app.use('/api/reminders', remindersRouter)
 app.use('/api/notifications', notificationsRouter)
+app.use('/api/analytics', analyticsRouter)
 
 app.use(errorMiddleware)
 
