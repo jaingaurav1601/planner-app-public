@@ -7,6 +7,7 @@ const config: Config = {
   testMatch: ['**/*.test.ts'],
   moduleFileExtensions: ['ts', 'js'],
   clearMocks: true,
+  testTimeout: 30000,
 }
 
 export default config

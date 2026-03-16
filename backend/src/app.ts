@@ -5,6 +5,7 @@ import morgan from 'morgan'
 import { env } from './config/env'
 import { successResponse } from './utils/apiResponse'
 import { errorMiddleware } from './middleware/error.middleware'
+import authRouter from './modules/auth/auth.router'
 
 const app = express()
 
@@ -18,6 +19,8 @@ app.use(express.json())
 app.get('/health', (_req, res) => {
   res.json(successResponse({ status: 'ok' }))
 })
+
+app.use('/api/auth', authRouter)
 
 app.use(errorMiddleware)
 
