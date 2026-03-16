@@ -13,10 +13,17 @@ jest.mock('next/navigation', () => ({
 
 // Mock Zustand store
 jest.mock('@/store/authStore', () => ({
-  useAuthStore: () => ({
+  useAuthStore: jest.fn((selector: any) => selector({
     login: jest.fn(),
     isAuthenticated: false,
-  }),
+    logout: jest.fn(),
+    setTokens: jest.fn(),
+    user: null,
+    accessToken: null,
+    refreshToken: null,
+    _hasHydrated: true,
+    setHasHydrated: jest.fn(),
+  })),
 }))
 
 describe('LoginForm', () => {

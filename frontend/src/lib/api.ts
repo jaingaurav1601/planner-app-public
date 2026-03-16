@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { useAuthStore } from '@/store/authStore'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 
@@ -9,11 +10,9 @@ const api = axios.create({
 
 // Request interceptor: attach Bearer token
 api.interceptors.request.use((config) => {
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('accessToken')
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
+  const token = useAuthStore.getState().accessToken
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
   }
   return config
 })
@@ -41,33 +40,28 @@ api.interceptors.response.use(
       isRefreshing = true
 
       try {
-        const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('refreshToken') : null
+        const refreshToken = useAuthStore.getState().refreshToken
         if (!refreshToken) throw new Error('No refresh token')
 
         const { data } = await axios.post(`${API_URL}/api/auth/refresh`, { refreshToken })
         const newAccessToken = data.data.accessToken
         const newRefreshToken = data.data.refreshToken
 
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('accessToken', newAccessToken)
-          localStorage.setItem('refreshToken', newRefreshToken)
-        }
-
+        useAuthStore.getState().setTokens(newAccessToken, newRefreshToken)
         refreshQueue.forEach((cb) => cb(newAccessToken))
         refreshQueue = []
+        isRefreshing = false
 
         original.headers.Authorization = `Bearer ${newAccessToken}`
         return api(original)
       } catch (refreshError) {
         refreshQueue = []
+        isRefreshing = false
+        useAuthStore.getState().logout()
         if (typeof window !== 'undefined') {
-          localStorage.removeItem('accessToken')
-          localStorage.removeItem('refreshToken')
           window.location.href = '/login'
         }
         return Promise.reject(refreshError)
-      } finally {
-        isRefreshing = false
       }
     }
 

@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAuthStore } from '@/store/authStore'
 import { register as registerService } from '@/services/auth.service'
+import { isAxiosError } from 'axios'
 import Link from 'next/link'
 
 const registerSchema = z.object({
@@ -41,8 +42,11 @@ export default function RegisterForm() {
       const result = await registerService(data.name, data.email, data.password)
       loginStore(result.user, result.accessToken, result.refreshToken)
       router.push('/dashboard')
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Registration failed. Please try again.')
+    } catch (err) {
+      const message = isAxiosError(err)
+        ? err.response?.data?.message ?? 'Something went wrong. Please try again.'
+        : 'An unexpected error occurred.'
+      setError(message)
     } finally {
       setLoading(false)
     }

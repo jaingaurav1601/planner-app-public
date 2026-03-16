@@ -1,19 +1,15 @@
 'use client'
 import { useEffect } from 'react'
 import { useAuthStore } from '@/store/authStore'
+import { getMe } from '@/services/auth.service'
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const { accessToken } = useAuthStore()
+  const { isAuthenticated, logout } = useAuthStore(s => ({ isAuthenticated: s.isAuthenticated, logout: s.logout }))
 
   useEffect(() => {
-    // Sync localStorage with store on mount (handles SSR hydration)
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('accessToken')
-      if (token && !accessToken) {
-        // Token exists in localStorage but not in store — already handled by persist middleware
-      }
-    }
-  }, [])
+    if (!isAuthenticated) return
+    getMe().catch(() => logout())
+  }, [isAuthenticated, logout])
 
   return <>{children}</>
 }

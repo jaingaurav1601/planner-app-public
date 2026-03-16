@@ -13,9 +13,11 @@ interface AuthState {
   accessToken: string | null
   refreshToken: string | null
   isAuthenticated: boolean
+  _hasHydrated: boolean
   login: (user: User, accessToken: string, refreshToken: string) => void
   logout: () => void
   setTokens: (accessToken: string, refreshToken: string) => void
+  setHasHydrated: (val: boolean) => void
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -25,27 +27,17 @@ export const useAuthStore = create<AuthState>()(
       accessToken: null,
       refreshToken: null,
       isAuthenticated: false,
+      _hasHydrated: false,
       login: (user, accessToken, refreshToken) => {
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('accessToken', accessToken)
-          localStorage.setItem('refreshToken', refreshToken)
-        }
         set({ user, accessToken, refreshToken, isAuthenticated: true })
       },
       logout: () => {
-        if (typeof window !== 'undefined') {
-          localStorage.removeItem('accessToken')
-          localStorage.removeItem('refreshToken')
-        }
         set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false })
       },
       setTokens: (accessToken, refreshToken) => {
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('accessToken', accessToken)
-          localStorage.setItem('refreshToken', refreshToken)
-        }
         set({ accessToken, refreshToken })
       },
+      setHasHydrated: (val: boolean) => set({ _hasHydrated: val }),
     }),
     {
       name: 'auth-storage',
@@ -55,6 +47,9 @@ export const useAuthStore = create<AuthState>()(
         refreshToken: state.refreshToken,
         isAuthenticated: state.isAuthenticated,
       }),
+      onRehydrateStorage: () => (state) => {
+        state?.setHasHydrated(true)
+      },
     }
   )
 )
