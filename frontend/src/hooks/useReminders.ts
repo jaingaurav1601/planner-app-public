@@ -8,12 +8,12 @@ export function useReminders(taskId?: string) {
   })
 }
 
-export function useCreateReminder() {
+export function useCreateReminder(taskId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ taskId, remindAt }: { taskId: string; remindAt: string }) =>
+    mutationFn: ({ remindAt }: { remindAt: string }) =>
       remindersService.createReminder(taskId, remindAt),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['reminders'] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['reminders', taskId] }),
   })
 }
 

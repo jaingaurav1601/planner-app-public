@@ -11,13 +11,7 @@ import {
   Legend,
 } from 'recharts'
 import { formatChartDate } from '@/lib/chart-utils'
-
-interface CompletionRateDataPoint {
-  date: string
-  total: number
-  completed: number
-  rate: number
-}
+import type { CompletionRateDataPoint } from '@/types/analytics.types'
 
 interface CompletionRateChartProps {
   data: CompletionRateDataPoint[]

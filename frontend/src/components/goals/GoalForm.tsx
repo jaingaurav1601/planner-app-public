@@ -48,14 +48,16 @@ export function GoalForm({ open, onClose }: GoalFormProps) {
   })
 
   const goalType = watch('type')
+  const startDate = watch('startDate')
+
   useEffect(() => {
     if (goalType === 'WEEKLY') {
-      const start = watch('startDate') || new Date().toISOString().split('T')[0]
-      const target = new Date(start)
+      const base = startDate || new Date().toISOString().split('T')[0]
+      const target = new Date(base)
       target.setDate(target.getDate() + 7)
       setValue('targetDate', target.toISOString().split('T')[0])
     }
-  }, [goalType])
+  }, [goalType, startDate, setValue])
 
   const onSubmit = async (values: GoalFormValues) => {
     await createGoal.mutateAsync(values)

@@ -16,11 +16,11 @@ interface ReminderFormValues {
 }
 
 export function ReminderForm({ taskId, onCreated }: ReminderFormProps) {
-  const createReminder = useCreateReminder()
+  const createReminder = useCreateReminder(taskId)
   const { register, handleSubmit, reset, formState: { errors } } = useForm<ReminderFormValues>()
 
   const onSubmit = async (values: ReminderFormValues) => {
-    await createReminder.mutateAsync({ taskId, remindAt: new Date(values.remindAt).toISOString() })
+    await createReminder.mutateAsync({ remindAt: new Date(values.remindAt).toISOString() })
     reset()
     onCreated?.()
   }

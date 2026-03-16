@@ -11,12 +11,7 @@ import {
   Cell,
 } from 'recharts'
 import { formatChartDate } from '@/lib/chart-utils'
-
-interface StreakHistoryDataPoint {
-  date: string
-  taskCount: number
-  hadActivity: boolean
-}
+import type { StreakHistoryDataPoint } from '@/types/analytics.types'
 
 interface StreakHistoryChartProps {
   data: StreakHistoryDataPoint[]
