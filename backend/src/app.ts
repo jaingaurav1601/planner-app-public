@@ -6,6 +6,8 @@ import { env } from './config/env'
 import { successResponse } from './utils/apiResponse'
 import { errorMiddleware } from './middleware/error.middleware'
 import authRouter from './modules/auth/auth.router'
+import tasksRouter from './modules/tasks/tasks.router'
+import categoriesRouter from './modules/categories/categories.router'
 
 const app = express()
 
@@ -21,6 +23,8 @@ app.get('/health', (_req, res) => {
 })
 
 app.use('/api/auth', authRouter)
+app.use('/api/tasks', tasksRouter)
+app.use('/api/categories', categoriesRouter)
 
 app.use(errorMiddleware)
 

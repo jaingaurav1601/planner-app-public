@@ -8,6 +8,7 @@ const config: Config = {
   moduleFileExtensions: ['ts', 'js'],
   clearMocks: true,
   testTimeout: 30000,
+  maxWorkers: 1,
 }
 
 export default config
