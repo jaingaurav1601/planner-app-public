@@ -48,8 +48,16 @@ export const useAuthStore = create<AuthState>()(
         isAuthenticated: state.isAuthenticated,
       }),
       onRehydrateStorage: () => (state, error) => {
-        if (error) console.error('Auth store hydration failed:', error)
-        useAuthStore.getState().setHasHydrated(true)
+        if (error) {
+          console.error('[authStore] Hydration failed:', error)
+          // Defer to next tick — store is guaranteed to be initialized by then
+          Promise.resolve().then(() => {
+            useAuthStore.getState().setHasHydrated(true)
+          })
+        } else {
+          // state is available — use it directly (no TDZ)
+          state?.setHasHydrated(true)
+        }
       },
     }
   )
