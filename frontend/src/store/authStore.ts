@@ -47,8 +47,9 @@ export const useAuthStore = create<AuthState>()(
         refreshToken: state.refreshToken,
         isAuthenticated: state.isAuthenticated,
       }),
-      onRehydrateStorage: () => (state) => {
-        state?.setHasHydrated(true)
+      onRehydrateStorage: () => (state, error) => {
+        if (error) console.error('Auth store hydration failed:', error)
+        useAuthStore.getState().setHasHydrated(true)
       },
     }
   )

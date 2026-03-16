@@ -4,7 +4,8 @@ import { useAuthStore } from '@/store/authStore'
 import { getMe } from '@/services/auth.service'
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, logout } = useAuthStore(s => ({ isAuthenticated: s.isAuthenticated, logout: s.logout }))
+  const isAuthenticated = useAuthStore(s => s.isAuthenticated)
+  const logout = useAuthStore(s => s.logout)
 
   useEffect(() => {
     if (!isAuthenticated) return
