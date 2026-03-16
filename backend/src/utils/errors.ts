@@ -5,6 +5,7 @@ export class AppError extends Error {
     public errors?: unknown
   ) {
     super(message)
+    Object.setPrototypeOf(this, AppError.prototype)
     this.name = 'AppError'
   }
 }
