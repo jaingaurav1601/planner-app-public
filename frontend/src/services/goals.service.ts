@@ -17,4 +17,27 @@ export const goalsService = {
     const { data } = await api.get<ApiResponse<GoalWithProgress>>('/api/goals/this-week')
     return data.data
   },
+
+  createGoal: async (payload: { title: string; type: string; startDate: string; targetDate: string }) => {
+    const { data } = await api.post<ApiResponse<{ goal: Goal }>>('/api/goals', payload)
+    return data.data
+  },
+
+  updateGoal: async (id: string, payload: Partial<{ title: string; status: string; targetDate: string }>) => {
+    const { data } = await api.patch<ApiResponse<{ goal: Goal }>>(`/api/goals/${id}`, payload)
+    return data.data
+  },
+
+  deleteGoal: async (id: string) => {
+    await api.delete(`/api/goals/${id}`)
+  },
+
+  linkTask: async (goalId: string, taskId: string) => {
+    const { data } = await api.post<ApiResponse<unknown>>(`/api/goals/${goalId}/tasks`, { taskId })
+    return data.data
+  },
+
+  unlinkTask: async (goalId: string, taskId: string) => {
+    await api.delete(`/api/goals/${goalId}/tasks/${taskId}`)
+  },
 }

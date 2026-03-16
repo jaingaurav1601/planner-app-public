@@ -1,3 +1,88 @@
+'use client'
+import React, { useState } from 'react'
+import { Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { GoalCard } from '@/components/goals/GoalCard'
+import { GoalForm } from '@/components/goals/GoalForm'
+import { useGoals, useDeleteGoal } from '@/hooks/useGoals'
+import type { Goal } from '@/types/goal.types'
+
 export default function GoalsPage() {
-  return <div className="p-4"><h1 className="text-2xl font-bold">Goals</h1><p className="text-muted-foreground mt-2">Coming soon</p></div>
+  const [showForm, setShowForm] = useState(false)
+  const { data, isLoading } = useGoals()
+  const deleteGoal = useDeleteGoal()
+
+  const goals: Goal[] = data?.goals ?? []
+  const daily = goals.filter((g) => g.type === 'DAILY')
+  const weekly = goals.filter((g) => g.type === 'WEEKLY')
+
+  return (
+    <div className="p-6 space-y-8">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Goals</h1>
+          <p className="text-muted-foreground mt-1 text-sm">Track your daily and weekly objectives.</p>
+        </div>
+        <Button onClick={() => setShowForm(true)} className="gap-2">
+          <Plus size={16} />
+          New Goal
+        </Button>
+      </div>
+
+      {isLoading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="h-32 rounded-xl bg-muted animate-pulse" />
+          ))}
+        </div>
+      ) : (
+        <>
+          {daily.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-base font-semibold text-amber-700 flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
+                Daily Goals
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {daily.map((goal) => (
+                  <GoalCard
+                    key={goal.id}
+                    goal={goal}
+                    onDelete={(id) => deleteGoal.mutate(id)}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {weekly.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-base font-semibold text-indigo-700 flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-indigo-500 inline-block" />
+                Weekly Goals
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {weekly.map((goal) => (
+                  <GoalCard
+                    key={goal.id}
+                    goal={goal}
+                    onDelete={(id) => deleteGoal.mutate(id)}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {goals.length === 0 && (
+            <div className="py-16 text-center text-muted-foreground">
+              <p className="text-lg font-medium">No goals yet</p>
+              <p className="text-sm mt-1">Create your first goal to start tracking progress.</p>
+            </div>
+          )}
+        </>
+      )}
+
+      <GoalForm open={showForm} onClose={() => setShowForm(false)} />
+    </div>
+  )
 }

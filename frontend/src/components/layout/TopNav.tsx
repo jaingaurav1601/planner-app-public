@@ -1,5 +1,5 @@
 'use client'
-import { Bell, LogOut, User } from 'lucide-react'
+import { LogOut, User } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import {
@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useAuthStore } from '@/store/authStore'
 import { logout } from '@/services/auth.service'
-import { Badge } from '@/components/ui/badge'
+import { NotificationDropdown } from './NotificationDropdown'
 
 export function TopNav() {
   const router = useRouter()
@@ -29,15 +29,7 @@ export function TopNav() {
     <header className="h-16 border-b bg-white flex items-center justify-between px-6">
       <div />
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" className="relative">
-          <Bell size={20} />
-          <Badge
-            className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center text-xs"
-            variant="destructive"
-          >
-            0
-          </Badge>
-        </Button>
+        <NotificationDropdown />
         <DropdownMenu>
           <DropdownMenuTrigger className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors outline-none">
             <User size={18} />
