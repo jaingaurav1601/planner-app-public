@@ -1,0 +1,60 @@
+import { startOfDay } from 'date-fns'
+import { prisma } from '../../config/database'
+
+export async function getHabitStreak(goalId: string): Promise<number> {
+  const logs = await prisma.habitLog.findMany({
+    where: { goalId },
+    orderBy: { date: 'desc' },
+  })
+  if (logs.length === 0) return 0
+
+  let streak = 0
+  const today = startOfDay(new Date()).getTime()
+
+  for (let i = 0; i < logs.length; i++) {
+    const logDate = startOfDay(new Date(logs[i].date)).getTime()
+    const expectedDate = today - i * 86400000
+    if (logDate !== expectedDate) break
+    if (logs[i].missed) break
+    streak++
+  }
+  return streak
+}
+
+export async function getTodayHabits(userId: string) {
+  const todayMidnight = startOfDay(new Date())
+
+  const tasks = await prisma.task.findMany({
+    where: {
+      userId,
+      isHabitTask: true,
+      scheduledAt: todayMidnight,
+    },
+    include: {
+      goalTasks: {
+        include: {
+          goal: { select: { id: true, habitIcon: true } },
+        },
+      },
+    },
+  })
+
+  return Promise.all(
+    tasks.map(async (task) => {
+      const goalTask = task.goalTasks[0]
+      const goalId = goalTask?.goal.id ?? null
+      const habitIcon = goalTask?.goal.habitIcon ?? null
+      const habitStreak = goalId ? await getHabitStreak(goalId) : 0
+
+      return {
+        taskId: task.id,
+        title: task.title,
+        status: task.status,
+        habitIcon,
+        goalId,
+        habitStreak,
+        isCompleted: task.status === 'DONE',
+      }
+    })
+  )
+}

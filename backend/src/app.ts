@@ -13,12 +13,14 @@ import goalsRouter from './modules/goals/goals.router'
 import remindersRouter from './modules/reminders/reminders.router'
 import notificationsRouter from './modules/notifications/notifications.router'
 import analyticsRouter from './modules/analytics/analytics.router'
+import habitsRouter from './modules/habits/habits.router'
 import cronRouter from './modules/cron/cron.router'
 
 const app = express()
 
 app.use(helmet())
-app.use(cors({ origin: env.FRONTEND_URL, credentials: true }))
+const allowedOrigins = env.FRONTEND_URL.split(',').map((o) => o.trim())
+app.use(cors({ origin: allowedOrigins, credentials: true }))
 if (process.env.NODE_ENV !== 'test') {
   app.use(morgan('dev'))
 }
@@ -36,6 +38,7 @@ app.use('/api/goals', goalsRouter)
 app.use('/api/reminders', remindersRouter)
 app.use('/api/notifications', notificationsRouter)
 app.use('/api/analytics', analyticsRouter)
+app.use('/api/habits', habitsRouter)
 app.use('/api/cron', cronRouter)
 
 app.use(errorMiddleware)
