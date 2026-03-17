@@ -198,7 +198,7 @@ model HabitLog {
   goal      Goal     @relation(fields: [goalId], references: [id], onDelete: Cascade)
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  date      DateTime
+  date      DateTime // UTC midnight of the habit day — always store via startOfDay(new Date())
   missed    Boolean  @default(true)
   createdAt DateTime @default(now())
 
