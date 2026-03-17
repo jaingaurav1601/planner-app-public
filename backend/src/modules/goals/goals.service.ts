@@ -1,4 +1,4 @@
-import { startOfDay, endOfDay, startOfWeek, endOfWeek } from 'date-fns'
+import { startOfDay, startOfWeek } from 'date-fns'
 import { prisma } from '../../config/database'
 import { AppError } from '../../utils/errors'
 import { createNotification } from '../notifications/notifications.service'
@@ -14,6 +14,8 @@ const GOAL_SELECT = {
   userId: true,
   createdAt: true,
   updatedAt: true,
+  isRecurring: true,
+  habitIcon: true,
 } as const
 
 export async function getGoalProgress(goalId: string) {
@@ -28,10 +30,11 @@ export async function getGoalProgress(goalId: string) {
 }
 
 export async function checkAndCompleteGoal(goalId: string, userId: string) {
+  const goal = await prisma.goal.findUnique({ where: { id: goalId } })
+  if (!goal || goal.isRecurring) return // recurring goals never auto-complete
   const progress = await getGoalProgress(goalId)
   if (progress.total > 0 && progress.percentage === 100) {
-    const goal = await prisma.goal.findUnique({ where: { id: goalId } })
-    if (goal && goal.status === 'ACTIVE') {
+    if (goal.status === 'ACTIVE') {
       await prisma.goal.update({ where: { id: goalId }, data: { status: 'COMPLETED' } })
       await createNotification(
         userId,
@@ -65,8 +68,10 @@ export async function getTodayGoal(userId: string) {
       userId,
       type: 'DAILY',
       status: 'ACTIVE',
-      startDate: { lte: endOfDay(today) },
-      targetDate: { gte: startOfDay(today) },
+      OR: [
+        { isRecurring: true },
+        { targetDate: { gte: startOfDay(today) } },
+      ],
     },
     select: GOAL_SELECT,
   })
@@ -78,14 +83,15 @@ export async function getTodayGoal(userId: string) {
 export async function getThisWeekGoal(userId: string) {
   const now = new Date()
   const weekStart = startOfWeek(now, { weekStartsOn: 1 })
-  const weekEnd = endOfWeek(now, { weekStartsOn: 1 })
   const goal = await prisma.goal.findFirst({
     where: {
       userId,
       type: 'WEEKLY',
       status: 'ACTIVE',
-      startDate: { lte: weekEnd },
-      targetDate: { gte: weekStart },
+      OR: [
+        { isRecurring: true },
+        { targetDate: { gte: weekStart } },
+      ],
     },
     select: GOAL_SELECT,
   })
@@ -119,16 +125,26 @@ export async function createGoal(
     description?: string
     type: string
     startDate: Date
-    targetDate: Date
+    targetDate?: Date
+    isRecurring?: boolean
+    habitIcon?: string
   }
 ) {
+  if (data.isRecurring) {
+    const existing = await prisma.goal.findFirst({
+      where: { userId, type: data.type as any, isRecurring: true, status: 'ACTIVE' },
+    })
+    if (existing) throw new AppError(`You already have an active recurring ${data.type} goal`, 400)
+  }
   return prisma.goal.create({
     data: {
       title: data.title,
       description: data.description,
       type: data.type as any,
       startDate: data.startDate,
-      targetDate: data.targetDate,
+      targetDate: data.targetDate ?? null,
+      isRecurring: data.isRecurring ?? false,
+      habitIcon: data.habitIcon ?? null,
       userId,
     },
     select: GOAL_SELECT,

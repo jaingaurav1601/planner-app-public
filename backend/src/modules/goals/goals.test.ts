@@ -61,6 +61,38 @@ describe('POST /api/goals', () => {
       .send({ type: 'DAILY', startDate: new Date(), targetDate: new Date() })
     expect(res.status).toBe(400)
   })
+
+  it('creates a recurring daily goal without targetDate', async () => {
+    const res = await api
+      .post('/api/goals')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Gym', type: 'DAILY', startDate: new Date().toISOString(), isRecurring: true, habitIcon: '🏋️' })
+    expect(res.status).toBe(201)
+    expect(res.body.data.goal.isRecurring).toBe(true)
+    expect(res.body.data.goal.habitIcon).toBe('🏋️')
+    expect(res.body.data.goal.targetDate).toBeNull()
+  })
+
+  it('rejects non-recurring goal without targetDate', async () => {
+    const res = await api
+      .post('/api/goals')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Project', type: 'DAILY', startDate: new Date().toISOString(), isRecurring: false })
+    expect(res.status).toBe(400)
+  })
+
+  it('rejects second active recurring DAILY goal', async () => {
+    await api
+      .post('/api/goals')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Gym', type: 'DAILY', startDate: new Date().toISOString(), isRecurring: true })
+    const res = await api
+      .post('/api/goals')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Run', type: 'DAILY', startDate: new Date().toISOString(), isRecurring: true })
+    expect(res.status).toBe(400)
+    expect(res.body.message).toMatch(/already have an active recurring/i)
+  })
 })
 
 describe('GET /api/goals/today', () => {
