@@ -55,6 +55,7 @@ export const logger = {
 Replace all `console.log` / `console.error` calls in:
 - `backend/src/services/email.service.ts`
 - `backend/src/modules/cron/cron.router.ts`
+- `backend/src/modules/reminders/reminders.service.ts`
 - `backend/src/middleware/error.middleware.ts`
 - `backend/src/index.ts`
 
