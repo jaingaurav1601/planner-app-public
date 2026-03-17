@@ -18,9 +18,17 @@ export const goalsService = {
     return data.data
   },
 
-  createGoal: async (payload: { title: string; type: string; startDate: string; targetDate: string }) => {
-    const { data } = await api.post<ApiResponse<{ goal: Goal }>>('/api/goals', payload)
-    return data.data
+  createGoal: async (data: {
+    title: string
+    type: string
+    startDate: string
+    targetDate?: string
+    isRecurring?: boolean
+    habitIcon?: string
+    description?: string
+  }) => {
+    const { data: res } = await api.post<ApiResponse<{ goal: Goal }>>('/api/goals', data)
+    return res.data
   },
 
   updateGoal: async (id: string, payload: Partial<{ title: string; status: string; targetDate: string }>) => {

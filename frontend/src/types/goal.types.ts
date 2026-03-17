@@ -8,7 +8,9 @@ export interface Goal {
   type: GoalType
   status: GoalStatus
   startDate: string
-  targetDate: string
+  targetDate: string | null  // null for recurring goals
+  isRecurring: boolean
+  habitIcon: string | null
   createdAt: string
   updatedAt: string
 }
@@ -22,4 +24,14 @@ export interface GoalProgress {
 export interface GoalWithProgress {
   goal: Goal | null
   progress: GoalProgress
+}
+
+export interface TodayHabit {
+  taskId: string
+  title: string
+  status: string
+  habitIcon: string | null
+  goalId: string | null
+  habitStreak: number
+  isCompleted: boolean
 }
