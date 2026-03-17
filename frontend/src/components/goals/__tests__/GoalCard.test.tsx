@@ -45,3 +45,32 @@ describe('GoalCard', () => {
     expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument()
   })
 })
+
+describe('GoalCard recurring features', () => {
+  const recurringGoal = {
+    ...baseGoal,
+    isRecurring: true,
+    habitIcon: '🏋️',
+    targetDate: null,
+  }
+
+  it('shows recurring badge for recurring goal', () => {
+    render(<GoalCard goal={recurringGoal} />)
+    expect(screen.getByText(/🔁/)).toBeInTheDocument()
+  })
+
+  it('shows ⏳ Pending when habit not complete', () => {
+    render(<GoalCard goal={recurringGoal} isHabitComplete={false} />)
+    expect(screen.getByText(/pending/i)).toBeInTheDocument()
+  })
+
+  it('shows ✓ Complete when habit is complete', () => {
+    render(<GoalCard goal={recurringGoal} isHabitComplete={true} />)
+    expect(screen.getByText(/complete/i)).toBeInTheDocument()
+  })
+
+  it('shows streak count for recurring goals', () => {
+    render(<GoalCard goal={recurringGoal} habitStreak={5} />)
+    expect(screen.getByText(/5/)).toBeInTheDocument()
+  })
+})
