@@ -39,10 +39,10 @@ export function useProductivityByCategory() {
 
 export function useHabitAnalytics(goalId: string) {
   const today = format(new Date(), 'yyyy-MM-dd')
-  const thirtyDaysAgo = format(subDays(new Date(), 30), 'yyyy-MM-dd')
+  const twentyNineDaysAgo = format(subDays(new Date(), 29), 'yyyy-MM-dd')
   return useQuery({
-    queryKey: ['habit-analytics', goalId],
-    queryFn: () => analyticsService.getHabitAnalytics(goalId, thirtyDaysAgo, today),
+    queryKey: ['habit-analytics', goalId, twentyNineDaysAgo, today],
+    queryFn: () => analyticsService.getHabitAnalytics(goalId, twentyNineDaysAgo, today),
     enabled: !!goalId,
   })
 }
