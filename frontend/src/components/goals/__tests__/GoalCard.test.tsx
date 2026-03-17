@@ -9,6 +9,8 @@ const baseGoal = {
   status: 'ACTIVE' as const,
   startDate: new Date().toISOString(),
   targetDate: new Date().toISOString(),
+  isRecurring: false,
+  habitIcon: null,
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
 }
