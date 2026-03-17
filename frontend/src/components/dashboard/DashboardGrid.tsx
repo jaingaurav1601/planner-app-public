@@ -18,7 +18,7 @@ export function DashboardGrid() {
   const { data: summary, isLoading: summaryLoading, isError: summaryError } = useAnalyticsSummary()
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* Stats Row */}
       <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Overview</p>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

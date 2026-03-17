@@ -33,7 +33,7 @@ export function TopNav() {
         <DropdownMenu>
           <DropdownMenuTrigger className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors outline-none">
             <User size={18} />
-            <span className="text-sm">{user?.name ?? 'User'}</span>
+            <span className="text-sm truncate max-w-[120px]">{user?.name ?? 'User'}</span>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem className="text-sm text-muted-foreground">
