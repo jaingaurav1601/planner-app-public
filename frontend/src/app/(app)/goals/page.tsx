@@ -4,12 +4,24 @@ import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { GoalCard } from '@/components/goals/GoalCard'
 import { GoalForm } from '@/components/goals/GoalForm'
+import { HabitHeatmap } from '@/components/goals/HabitHeatmap'
 import { useGoals, useDeleteGoal } from '@/hooks/useGoals'
+import { useHabitAnalytics } from '@/hooks/useAnalytics'
 import type { Goal } from '@/types/goal.types'
 // @ts-ignore
 import ShinyText from '@/components/reactbits/ShinyText'
 // @ts-ignore
 import FadeContent from '@/components/reactbits/FadeContent'
+
+function RecurringGoalHeatmap({ goalId }: { goalId: string }) {
+  const { data, isLoading } = useHabitAnalytics(goalId)
+  if (isLoading || !data) return null
+  return (
+    <div className="mt-3 px-3 pb-3">
+      <HabitHeatmap logs={data.logs} currentStreak={data.currentStreak} />
+    </div>
+  )
+}
 
 export default function GoalsPage() {
   const [showForm, setShowForm] = useState(false)
@@ -51,11 +63,13 @@ export default function GoalsPage() {
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {daily.map((goal) => (
-                  <GoalCard
-                    key={goal.id}
-                    goal={goal}
-                    onDelete={(id) => deleteGoal.mutate(id)}
-                  />
+                  <div key={goal.id} className="flex flex-col">
+                    <GoalCard
+                      goal={goal}
+                      onDelete={(id) => deleteGoal.mutate(id)}
+                    />
+                    {goal.isRecurring && <RecurringGoalHeatmap goalId={goal.id} />}
+                  </div>
                 ))}
               </div>
             </section>
@@ -69,11 +83,13 @@ export default function GoalsPage() {
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {weekly.map((goal) => (
-                  <GoalCard
-                    key={goal.id}
-                    goal={goal}
-                    onDelete={(id) => deleteGoal.mutate(id)}
-                  />
+                  <div key={goal.id} className="flex flex-col">
+                    <GoalCard
+                      goal={goal}
+                      onDelete={(id) => deleteGoal.mutate(id)}
+                    />
+                    {goal.isRecurring && <RecurringGoalHeatmap goalId={goal.id} />}
+                  </div>
                 ))}
               </div>
             </section>

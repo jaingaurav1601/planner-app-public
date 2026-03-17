@@ -54,4 +54,11 @@ export const analyticsService = {
     )
     return data.data.data
   },
+
+  getHabitAnalytics: async (goalId: string, from: string, to: string) => {
+    const { data } = await api.get<ApiResponse<{ currentStreak: number; logs: { date: string; missed: boolean }[] }>>(
+      `/api/analytics/habits?goalId=${goalId}&from=${from}&to=${to}`
+    )
+    return data.data
+  },
 }

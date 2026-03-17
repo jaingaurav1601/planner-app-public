@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { format, subDays } from 'date-fns'
 import { analyticsService } from '@/services/analytics.service'
 
 export function useAnalyticsSummary() {
@@ -33,5 +34,15 @@ export function useProductivityByCategory() {
   return useQuery({
     queryKey: ['analytics', 'productivity-by-category'],
     queryFn: () => analyticsService.getProductivityByCategory(),
+  })
+}
+
+export function useHabitAnalytics(goalId: string) {
+  const today = format(new Date(), 'yyyy-MM-dd')
+  const thirtyDaysAgo = format(subDays(new Date(), 30), 'yyyy-MM-dd')
+  return useQuery({
+    queryKey: ['habit-analytics', goalId],
+    queryFn: () => analyticsService.getHabitAnalytics(goalId, thirtyDaysAgo, today),
+    enabled: !!goalId,
   })
 }
