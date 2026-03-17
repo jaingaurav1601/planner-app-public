@@ -15,11 +15,8 @@ import ShinyText from '@/components/reactbits/ShinyText'
 import FadeContent from '@/components/reactbits/FadeContent'
 
 export default function AnalyticsPage() {
-  const today = format(new Date(), 'yyyy-MM-dd')
-  const thirtyDaysAgo = format(subDays(new Date(), 30), 'yyyy-MM-dd')
-
-  const [startDate, setStartDate] = useState(thirtyDaysAgo)
-  const [endDate, setEndDate] = useState(today)
+  const [startDate, setStartDate] = useState(() => format(subDays(new Date(), 30), 'yyyy-MM-dd'))
+  const [endDate, setEndDate] = useState(() => format(new Date(), 'yyyy-MM-dd'))
 
   const completionRate = useCompletionRate(startDate, endDate)
   const streakHistory = useStreakHistory(30)
