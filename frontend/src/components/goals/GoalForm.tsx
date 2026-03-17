@@ -69,7 +69,7 @@ export function GoalForm({ open, onClose }: GoalFormProps) {
   const onSubmit = async (values: GoalFormValues) => {
     await createGoal.mutateAsync({
       ...values,
-      targetDate: values.isRecurring ? undefined : values.targetDate,
+      targetDate: values.isRecurring ? null : values.targetDate,
     })
     reset()
     onClose()
