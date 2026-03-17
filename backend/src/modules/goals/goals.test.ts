@@ -81,7 +81,7 @@ describe('POST /api/goals', () => {
     expect(res.status).toBe(400)
   })
 
-  it('rejects second active recurring DAILY goal', async () => {
+  it('allows multiple active recurring DAILY goals', async () => {
     await api
       .post('/api/goals')
       .set('Authorization', `Bearer ${token}`)
@@ -90,8 +90,7 @@ describe('POST /api/goals', () => {
       .post('/api/goals')
       .set('Authorization', `Bearer ${token}`)
       .send({ title: 'Run', type: 'DAILY', startDate: new Date().toISOString(), isRecurring: true })
-    expect(res.status).toBe(400)
-    expect(res.body.message).toMatch(/already have an active recurring/i)
+    expect(res.status).toBe(201)
   })
 })
 

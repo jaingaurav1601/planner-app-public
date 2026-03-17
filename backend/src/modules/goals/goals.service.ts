@@ -130,12 +130,6 @@ export async function createGoal(
     habitIcon?: string
   }
 ) {
-  if (data.isRecurring) {
-    const existing = await prisma.goal.findFirst({
-      where: { userId, type: data.type as any, isRecurring: true, status: 'ACTIVE' },
-    })
-    if (existing) throw new AppError(`You already have an active recurring ${data.type} goal`, 400)
-  }
   const goal = await prisma.goal.create({
     data: {
       title: data.title,
