@@ -117,7 +117,7 @@ Sections:
 3. **Environment Variables** — `NEXT_PUBLIC_API_URL`
 4. **Local Development** — `npm run dev` (port 3000)
 5. **Testing** — `npm test`
-6. **Folder Structure** — Brief explanation of `app/`, `components/`, `hooks/`, `stores/`, `lib/`
+6. **Folder Structure** — Brief explanation of `app/`, `components/`, `hooks/`, `store/`, `lib/`
 7. **Key Patterns** — Auth store (Zustand), API client (`lib/api.ts`), TanStack Query for data fetching
 
 ---
