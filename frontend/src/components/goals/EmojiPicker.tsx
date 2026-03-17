@@ -15,6 +15,8 @@ export function EmojiPicker({ value, onChange }: EmojiPickerProps) {
         <button
           key={emoji}
           type="button"
+          aria-label={`Select ${emoji} emoji`}
+          aria-pressed={value === emoji}
           onClick={() => onChange(emoji)}
           className={`w-9 h-9 text-lg rounded-lg border transition-colors ${
             value === emoji

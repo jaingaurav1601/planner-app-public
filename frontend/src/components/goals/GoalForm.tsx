@@ -47,6 +47,7 @@ export function GoalForm({ open, onClose }: GoalFormProps) {
     defaultValues: {
       type: 'DAILY',
       startDate: new Date().toISOString().split('T')[0],
+      targetDate: new Date(Date.now() + 86_400_000).toISOString().split('T')[0],
       isRecurring: false,
       habitIcon: '🎯',
     },
@@ -67,12 +68,16 @@ export function GoalForm({ open, onClose }: GoalFormProps) {
   }, [goalType, startDate, isRecurring, setValue])
 
   const onSubmit = async (values: GoalFormValues) => {
-    await createGoal.mutateAsync({
-      ...values,
-      targetDate: values.isRecurring ? null : values.targetDate,
-    })
-    reset()
-    onClose()
+    try {
+      await createGoal.mutateAsync({
+        ...values,
+        targetDate: values.isRecurring ? null : values.targetDate,
+      })
+      reset()
+      onClose()
+    } catch {
+      // createGoal.error is populated by TanStack Query for display
+    }
   }
 
   return (
@@ -111,6 +116,7 @@ export function GoalForm({ open, onClose }: GoalFormProps) {
           <div className="flex items-center justify-between">
             <Label htmlFor="isRecurring">Repeat {goalType === 'DAILY' ? 'daily' : 'weekly'}</Label>
             <button
+              id="isRecurring"
               type="button"
               role="switch"
               aria-checked={isRecurring}
