@@ -147,14 +147,12 @@ describe('PATCH /api/tasks/:id/complete — HabitLog', () => {
       .send({ title: 'Gym', type: 'DAILY', startDate: new Date().toISOString(), isRecurring: true })
     const goalId = goalRes.body.data.goal.id
 
-    // Manually create a habit task linked to that goal (simulating what cron does)
+    // createGoal already created today's habit task — fetch it
     const { prisma } = await import('../../config/database')
     const todayMidnight = new Date(); todayMidnight.setHours(0,0,0,0)
-    const task = await prisma.task.create({
-      data: { title: 'Gym', userId, isHabitTask: true, scheduledAt: todayMidnight, status: 'TODO' }
+    const task = await prisma.task.findFirstOrThrow({
+      where: { userId, isHabitTask: true, scheduledAt: todayMidnight, goalTasks: { some: { goalId } } },
     })
-    await prisma.goalTask.create({ data: { taskId: task.id, goalId } })
-    await prisma.habitLog.create({ data: { goalId, userId, date: todayMidnight, missed: true } })
 
     // Complete the task
     const res = await api

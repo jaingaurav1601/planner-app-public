@@ -1,4 +1,4 @@
-import { startOfDay, startOfWeek } from 'date-fns'
+import { startOfDay, startOfWeek, isMonday } from 'date-fns'
 import { prisma } from '../../config/database'
 import { AppError } from '../../utils/errors'
 import { createNotification } from '../notifications/notifications.service'
@@ -136,7 +136,7 @@ export async function createGoal(
     })
     if (existing) throw new AppError(`You already have an active recurring ${data.type} goal`, 400)
   }
-  return prisma.goal.create({
+  const goal = await prisma.goal.create({
     data: {
       title: data.title,
       description: data.description,
@@ -149,6 +149,32 @@ export async function createGoal(
     },
     select: GOAL_SELECT,
   })
+
+  // For recurring goals: immediately generate today's habit task so it
+  // appears on the dashboard right away. Cron handles subsequent days.
+  if (goal.isRecurring) {
+    const shouldCreate = goal.type === 'DAILY' || (goal.type === 'WEEKLY' && isMonday(new Date()))
+    if (shouldCreate) {
+      const todayMidnight = startOfDay(new Date())
+      const task = await prisma.task.create({
+        data: {
+          title: goal.title,
+          userId,
+          isHabitTask: true,
+          scheduledAt: todayMidnight,
+          status: 'TODO',
+        },
+      })
+      await prisma.goalTask.create({ data: { taskId: task.id, goalId: goal.id } })
+      await prisma.habitLog.upsert({
+        where: { goalId_date: { goalId: goal.id, date: todayMidnight } },
+        update: {},
+        create: { goalId: goal.id, userId, date: todayMidnight, missed: true },
+      })
+    }
+  }
+
+  return goal
 }
 
 export async function updateGoal(

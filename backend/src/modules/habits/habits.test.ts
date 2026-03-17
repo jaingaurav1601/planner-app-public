@@ -25,19 +25,18 @@ describe('GET /api/habits/today', () => {
   })
 
   it('returns today habit tasks with goal metadata and streak', async () => {
-    // Create recurring goal
+    // createGoal auto-creates today's habit task
     const goalRes = await api
       .post('/api/goals')
       .set('Authorization', `Bearer ${token}`)
       .send({ title: 'Gym', type: 'DAILY', startDate: new Date().toISOString(), isRecurring: true, habitIcon: '🏋️' })
     const goalId = goalRes.body.data.goal.id
 
-    // Create habit task for today
+    // Fetch the auto-created task
     const todayMidnight = new Date(); todayMidnight.setHours(0,0,0,0)
-    const task = await prisma.task.create({
-      data: { title: 'Gym', userId, isHabitTask: true, scheduledAt: todayMidnight, status: 'TODO' }
+    const task = await prisma.task.findFirstOrThrow({
+      where: { userId, isHabitTask: true, scheduledAt: todayMidnight, goalTasks: { some: { goalId } } },
     })
-    await prisma.goalTask.create({ data: { taskId: task.id, goalId } })
 
     const res = await api.get('/api/habits/today').set('Authorization', `Bearer ${token}`)
     expect(res.status).toBe(200)
@@ -64,10 +63,14 @@ describe('getHabitStreak', () => {
       .send({ title: 'Gym', type: 'DAILY', startDate: new Date().toISOString(), isRecurring: true })
     const goalId = goalRes.body.data.goal.id
 
-    // 3 consecutive completed days
+    // 3 consecutive completed days (upsert today since createGoal already inserted it)
     for (let i = 2; i >= 0; i--) {
       const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - i)
-      await prisma.habitLog.create({ data: { goalId, userId, date: d, missed: false } })
+      await prisma.habitLog.upsert({
+        where: { goalId_date: { goalId, date: d } },
+        update: { missed: false },
+        create: { goalId, userId, date: d, missed: false },
+      })
     }
     expect(await getHabitStreak(goalId)).toBe(3)
   })
@@ -80,13 +83,17 @@ describe('getHabitStreak', () => {
       .send({ title: 'Gym', type: 'DAILY', startDate: new Date().toISOString(), isRecurring: true })
     const goalId = goalRes.body.data.goal.id
 
-    // missed 2 days ago, completed yesterday and today
+    // missed 2 days ago, completed yesterday and today (upsert today since createGoal already inserted it)
     const d2 = new Date(); d2.setHours(0,0,0,0); d2.setDate(d2.getDate() - 2)
     const d1 = new Date(); d1.setHours(0,0,0,0); d1.setDate(d1.getDate() - 1)
     const d0 = new Date(); d0.setHours(0,0,0,0)
     await prisma.habitLog.create({ data: { goalId, userId, date: d2, missed: true } })
     await prisma.habitLog.create({ data: { goalId, userId, date: d1, missed: false } })
-    await prisma.habitLog.create({ data: { goalId, userId, date: d0, missed: false } })
+    await prisma.habitLog.upsert({
+      where: { goalId_date: { goalId, date: d0 } },
+      update: { missed: false },
+      create: { goalId, userId, date: d0, missed: false },
+    })
     expect(await getHabitStreak(goalId)).toBe(2)
   })
 })
@@ -107,14 +114,14 @@ describe('GET /api/analytics/habits', () => {
       .send({ title: 'Gym', type: 'DAILY', startDate: new Date().toISOString(), isRecurring: true })
     const goalId = goalRes.body.data.goal.id
 
-    // Insert 2 completed days
+    // Insert 2 completed days (upsert today since createGoal already inserted it)
     const d1 = new Date(); d1.setHours(0,0,0,0); d1.setDate(d1.getDate() - 1)
     const d0 = new Date(); d0.setHours(0,0,0,0)
-    await prisma.habitLog.createMany({
-      data: [
-        { goalId, userId, date: d1, missed: false },
-        { goalId, userId, date: d0, missed: false },
-      ]
+    await prisma.habitLog.create({ data: { goalId, userId, date: d1, missed: false } })
+    await prisma.habitLog.upsert({
+      where: { goalId_date: { goalId, date: d0 } },
+      update: { missed: false },
+      create: { goalId, userId, date: d0, missed: false },
     })
 
     const from = new Date(Date.now() - 30 * 86400000).toISOString()
