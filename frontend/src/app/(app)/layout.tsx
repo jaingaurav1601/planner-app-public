@@ -1,5 +1,6 @@
 import { Sidebar } from '@/components/layout/Sidebar'
 import { TopNav } from '@/components/layout/TopNav'
+import { BottomNav } from '@/components/layout/BottomNav'
 import { AuthGuard } from '@/components/auth/AuthGuard'
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -9,9 +10,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Sidebar />
         <div className="flex-1 flex flex-col">
           <TopNav />
-          <main className="flex-1 p-6 overflow-auto bg-[#0a0f1e]">{children}</main>
+          <main className="flex-1 p-6 pb-20 md:pb-6 overflow-auto bg-[#0a0f1e]">
+            {children}
+          </main>
         </div>
       </div>
+      <BottomNav />
     </AuthGuard>
   )
 }
