@@ -1,8 +1,15 @@
-import type { NextConfig } from "next";
+// @ts-ignore
+import withPWA from '@ducanh2912/next-pwa'
+import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
-  /* config options here */
   reactCompiler: true,
-};
+}
 
-export default nextConfig;
+export default withPWA({
+  dest: 'public',
+  cacheOnFrontEndNav: true,
+  aggressiveFrontEndNavCaching: true,
+  reloadOnOnline: true,
+  disable: process.env.NODE_ENV === 'development',
+})(nextConfig)
