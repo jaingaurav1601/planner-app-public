@@ -8,18 +8,22 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useCreateGoal } from '@/hooks/useGoals'
+import { EmojiPicker } from './EmojiPicker'
 
 const goalSchema = z
   .object({
     title: z.string().min(1, 'Title is required'),
     type: z.enum(['DAILY', 'WEEKLY']),
     startDate: z.string().min(1, 'Start date is required'),
-    targetDate: z.string().min(1, 'Target date is required'),
+    targetDate: z.string().optional(),
+    isRecurring: z.boolean(),
+    habitIcon: z.string().optional(),
   })
-  .refine(
-    (data) => new Date(data.targetDate) >= new Date(data.startDate),
-    { message: 'Target date must be on or after start date', path: ['targetDate'] }
-  )
+  .superRefine((data, ctx) => {
+    if (!data.isRecurring && !data.targetDate) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Target date is required', path: ['targetDate'] })
+    }
+  })
 
 type GoalFormValues = z.infer<typeof goalSchema>
 
@@ -43,24 +47,30 @@ export function GoalForm({ open, onClose }: GoalFormProps) {
     defaultValues: {
       type: 'DAILY',
       startDate: new Date().toISOString().split('T')[0],
-      targetDate: new Date().toISOString().split('T')[0],
+      isRecurring: false,
+      habitIcon: '🎯',
     },
   })
 
   const goalType = watch('type')
   const startDate = watch('startDate')
+  const isRecurring = watch('isRecurring')
+  const habitIcon = watch('habitIcon')
 
   useEffect(() => {
-    if (goalType === 'WEEKLY') {
+    if (goalType === 'WEEKLY' && !isRecurring) {
       const base = startDate || new Date().toISOString().split('T')[0]
       const target = new Date(base)
       target.setDate(target.getDate() + 7)
       setValue('targetDate', target.toISOString().split('T')[0])
     }
-  }, [goalType, startDate, setValue])
+  }, [goalType, startDate, isRecurring, setValue])
 
   const onSubmit = async (values: GoalFormValues) => {
-    await createGoal.mutateAsync(values)
+    await createGoal.mutateAsync({
+      ...values,
+      targetDate: values.isRecurring ? undefined : values.targetDate,
+    })
     reset()
     onClose()
   }
@@ -97,11 +107,40 @@ export function GoalForm({ open, onClose }: GoalFormProps) {
             {errors.startDate && <p className="text-xs text-destructive">{errors.startDate.message}</p>}
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="targetDate">Target Date</Label>
-            <Input id="targetDate" type="date" {...register('targetDate')} />
-            {errors.targetDate && <p className="text-xs text-destructive">{errors.targetDate.message}</p>}
+          {/* Recurring toggle */}
+          <div className="flex items-center justify-between">
+            <Label htmlFor="isRecurring">Repeat {goalType === 'DAILY' ? 'daily' : 'weekly'}</Label>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isRecurring}
+              onClick={() => setValue('isRecurring', !isRecurring)}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                isRecurring ? 'bg-violet-600' : 'bg-[#2a2f3d]'
+              }`}
+            >
+              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                isRecurring ? 'translate-x-6' : 'translate-x-1'
+              }`} />
+            </button>
           </div>
+
+          {/* Emoji picker — only when recurring */}
+          {isRecurring && (
+            <div className="space-y-1.5">
+              <Label>Habit icon</Label>
+              <EmojiPicker value={habitIcon ?? null} onChange={(e) => setValue('habitIcon', e)} />
+            </div>
+          )}
+
+          {/* Target date — only when not recurring */}
+          {!isRecurring && (
+            <div className="space-y-1.5">
+              <Label htmlFor="targetDate">Target date</Label>
+              <Input id="targetDate" type="date" {...register('targetDate')} />
+              {errors.targetDate && <p className="text-xs text-destructive">{errors.targetDate.message}</p>}
+            </div>
+          )}
 
           <DialogFooter className="gap-2 pt-2">
             <Button type="button" variant="outline" onClick={onClose}>
