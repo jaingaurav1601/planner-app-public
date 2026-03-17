@@ -3,6 +3,8 @@ import React from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 // @ts-ignore
 import CountUp from '@/components/reactbits/CountUp'
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const CountUpAny = CountUp as any
 
 interface StreakWidgetProps {
   currentStreak: number
@@ -22,7 +24,7 @@ export function StreakWidget({ currentStreak, longestStreak, freezesAvailable }:
       <CardContent>
         <div className="flex items-center gap-2">
           <span className="text-4xl font-bold text-white" style={{ fontFamily: "'Syne', sans-serif" }}>
-            <CountUp to={currentStreak} duration={1.5} />
+            <CountUpAny to={currentStreak} duration={1.5} />
           </span>
           <span className="text-slate-400">days</span>
         </div>

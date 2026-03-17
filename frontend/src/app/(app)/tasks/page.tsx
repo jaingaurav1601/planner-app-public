@@ -10,6 +10,8 @@ import { useTasks } from '@/hooks/useTasks'
 import ShinyText from '@/components/reactbits/ShinyText'
 // @ts-ignore
 import FadeContent from '@/components/reactbits/FadeContent'
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const FadeContentAny = FadeContent as any
 
 export default function TasksPage() {
   const [searchInput, setSearchInput] = useState('')
@@ -31,7 +33,7 @@ export default function TasksPage() {
   const { data, isLoading, isError } = useTasks(Object.keys(params).length > 0 ? params : undefined)
 
   return (
-    <FadeContent className="p-4 md:p-6">
+    <FadeContentAny className="p-4 md:p-6">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">
           <ShinyText>Tasks</ShinyText>
@@ -55,6 +57,6 @@ export default function TasksPage() {
         open={isFormOpen}
         onOpenChange={setIsFormOpen}
       />
-    </FadeContent>
+    </FadeContentAny>
   )
 }

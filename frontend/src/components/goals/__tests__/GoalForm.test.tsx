@@ -45,7 +45,7 @@ describe('GoalForm recurring toggle', () => {
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith(
-        expect.objectContaining({ targetDate: null })
+        expect.objectContaining({ targetDate: undefined })
       )
     })
   })

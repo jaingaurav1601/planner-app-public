@@ -12,6 +12,8 @@ import type { Goal } from '@/types/goal.types'
 import ShinyText from '@/components/reactbits/ShinyText'
 // @ts-ignore
 import FadeContent from '@/components/reactbits/FadeContent'
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const FadeContentAny = FadeContent as any
 
 function RecurringGoalHeatmap({ goalId }: { goalId: string }) {
   const { data, isLoading } = useHabitAnalytics(goalId)
@@ -33,7 +35,7 @@ export default function GoalsPage() {
   const weekly = goals.filter((g) => g.type === 'WEEKLY')
 
   return (
-    <FadeContent className="p-6 space-y-8">
+    <FadeContentAny className="p-6 space-y-8">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">
@@ -105,6 +107,6 @@ export default function GoalsPage() {
       )}
 
       <GoalForm open={showForm} onClose={() => setShowForm(false)} />
-    </FadeContent>
+    </FadeContentAny>
   )
 }

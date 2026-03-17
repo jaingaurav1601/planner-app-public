@@ -6,6 +6,8 @@ import { useTodayHabits, useCompleteHabit } from '@/hooks/useHabits'
 import type { TodayHabit } from '@/types/goal.types'
 // @ts-ignore
 import AnimatedList from '@/components/reactbits/AnimatedList'
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const AnimatedListAny = AnimatedList as any
 
 function HabitItem({
   habit,
@@ -91,7 +93,7 @@ export function TodayHabitsList() {
         )}
 
         {!isLoading && habits && total > 0 && (
-          <AnimatedList
+          <AnimatedListAny
             items={habits.map((habit) => (
               <HabitItem
                 key={habit.taskId}

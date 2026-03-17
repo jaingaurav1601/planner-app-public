@@ -43,6 +43,7 @@ const defaultMutationResult = {
   context: undefined,
   failureCount: 0,
   failureReason: null,
+  isPaused: false,
   status: 'idle' as const,
   submittedAt: 0,
   variables: undefined,
@@ -51,7 +52,7 @@ const defaultMutationResult = {
 describe('TodayHabitsList', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    mockUseCompleteHabit.mockReturnValue(defaultMutationResult)
+    mockUseCompleteHabit.mockReturnValue(defaultMutationResult as unknown as ReturnType<typeof useCompleteHabit>)
   })
 
   it('shows loading indicator when isLoading is true', () => {
@@ -81,7 +82,7 @@ describe('TodayHabitsList', () => {
       isRefetchError: false,
       refetch: jest.fn(),
       promise: Promise.resolve(undefined),
-    } as ReturnType<typeof useTodayHabits>)
+    } as unknown as ReturnType<typeof useTodayHabits>)
 
     render(<TodayHabitsList />)
     expect(screen.getByTestId('habits-loading')).toBeInTheDocument()
@@ -114,7 +115,7 @@ describe('TodayHabitsList', () => {
       isRefetchError: false,
       refetch: jest.fn(),
       promise: Promise.resolve([]),
-    } as ReturnType<typeof useTodayHabits>)
+    } as unknown as ReturnType<typeof useTodayHabits>)
 
     render(<TodayHabitsList />)
     expect(screen.getByText(/no habits today/i)).toBeInTheDocument()
@@ -157,7 +158,7 @@ describe('TodayHabitsList', () => {
       isRefetchError: false,
       refetch: jest.fn(),
       promise: Promise.resolve([]),
-    } as ReturnType<typeof useTodayHabits>)
+    } as unknown as ReturnType<typeof useTodayHabits>)
 
     render(<TodayHabitsList />)
     expect(screen.getByText('Morning Run')).toBeInTheDocument()
@@ -201,7 +202,7 @@ describe('TodayHabitsList', () => {
       isRefetchError: false,
       refetch: jest.fn(),
       promise: Promise.resolve([]),
-    } as ReturnType<typeof useTodayHabits>)
+    } as unknown as ReturnType<typeof useTodayHabits>)
 
     render(<TodayHabitsList />)
     const checkbox = screen.getByRole('checkbox', { name: /morning run/i })
@@ -246,7 +247,7 @@ describe('TodayHabitsList', () => {
       isRefetchError: false,
       refetch: jest.fn(),
       promise: Promise.resolve([]),
-    } as ReturnType<typeof useTodayHabits>)
+    } as unknown as ReturnType<typeof useTodayHabits>)
 
     render(<TodayHabitsList />)
     const checkbox = screen.getByRole('checkbox', { name: /morning run/i })

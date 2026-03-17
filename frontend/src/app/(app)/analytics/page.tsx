@@ -13,6 +13,8 @@ import { Input } from '@/components/ui/input'
 import ShinyText from '@/components/reactbits/ShinyText'
 // @ts-ignore
 import FadeContent from '@/components/reactbits/FadeContent'
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const FadeContentAny = FadeContent as any
 
 export default function AnalyticsPage() {
   const [startDate, setStartDate] = useState(() => format(subDays(new Date(), 30), 'yyyy-MM-dd'))
@@ -24,7 +26,7 @@ export default function AnalyticsPage() {
   const productivityByCategory = useProductivityByCategory()
 
   return (
-    <FadeContent className="p-6 space-y-6">
+    <FadeContentAny className="p-6 space-y-6">
       <div>
         <h1 className="text-2xl font-bold">
           <ShinyText>Analytics</ShinyText>
@@ -74,6 +76,6 @@ export default function AnalyticsPage() {
           <ProductivityByCategoryChart data={productivityByCategory.data ?? []} />
         </ChartContainer>
       </div>
-    </FadeContent>
+    </FadeContentAny>
   )
 }
