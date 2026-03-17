@@ -18,13 +18,11 @@ Backend (`backend/src/`) and frontend (`frontend/`) documentation only. No front
 
 ### 1.1 Replace `as any` with Prisma Enum Types
 
-**Files:** `backend/src/modules/tasks/tasks.service.ts`, `backend/src/modules/goals/goals.service.ts`, `backend/src/config/env.ts`
+**Files:** `backend/src/modules/tasks/tasks.service.ts`, `backend/src/modules/goals/goals.service.ts`
 
-**Problem:** 8 instances of `as any` cast enum values before passing to Prisma queries. This bypasses TypeScript safety — invalid enum values reach the database silently.
+**Problem:** `as any` casts on enum values before passing to Prisma queries bypass TypeScript safety — invalid enum values can reach the database silently.
 
 **Fix:** Import Prisma-generated enum types (`TaskStatus`, `TaskPriority`, `GoalType`, `GoalStatus`) from `@prisma/client` and use them directly in filter objects and update data. Where the input comes from a Zod-validated request body (already a string), cast to the Prisma enum type explicitly (e.g., `data.status as TaskStatus`) rather than `as any`.
-
-For `config/env.ts`: tighten the two `as any` casts by using proper string literal types.
 
 ### 1.2 Extract Magic Constants
 
@@ -37,9 +35,9 @@ export const WEEKLY_HABIT_START_DAY = 1 // Monday (0 = Sunday in JS Date)
 ```
 
 Replace inline occurrences in:
-- `backend/src/modules/habits/habits.service.ts` — `86400000`
-- `backend/src/modules/streaks/streaks.service.ts` — `take: 400`
-- `backend/src/modules/habits/cron.router.ts` — `getDay() === 1`
+- `backend/src/modules/habits/habits.service.ts` — `86400000` (ms per day in streak gap check)
+- `backend/src/modules/streaks/streaks.service.ts` — `take: 400` and `getDay() === 1`
+- `backend/src/modules/analytics/analytics.controller.ts` — `30 * 86400000` (default 30-day analytics window)
 
 ### 1.3 Logger Utility
 
@@ -55,8 +53,8 @@ export const logger = {
 ```
 
 Replace all `console.log` / `console.error` calls in:
-- `backend/src/modules/email/email.service.ts`
-- `backend/src/modules/habits/cron.router.ts`
+- `backend/src/services/email.service.ts`
+- `backend/src/modules/cron/cron.router.ts`
 - `backend/src/middleware/error.middleware.ts`
 - `backend/src/index.ts`
 
@@ -65,6 +63,8 @@ Replace all `console.log` / `console.error` calls in:
 **Files:** `backend/src/modules/tasks/tasks.router.ts`, `backend/src/modules/goals/goals.router.ts`, `backend/src/modules/reminders/reminders.router.ts`
 
 Audit every POST / PATCH / PUT route. For any route that mutates data but does not use `validate(schema)` middleware, add the appropriate schema. Schemas already exist in `*.schema.ts` files — this is a wiring task only (no new schemas needed).
+
+**Important:** Adding validation middleware to a previously unvalidated route is a behavior change — requests that omitted optional fields or sent unexpected shapes will now receive 400/422 instead of passing through. For each route where validation is added, verify that existing tests cover the happy path both before and after the change. Note this explicitly in the PR description.
 
 ---
 
@@ -127,6 +127,7 @@ Sections:
 - Frontend code changes
 - New features
 - Changes to `CLAUDE.md`
+- `backend/src/app.ts` — currently has unstaged changes unrelated to this cleanup; those changes must be committed or reverted separately before this spec is executed
 
 ---
 
