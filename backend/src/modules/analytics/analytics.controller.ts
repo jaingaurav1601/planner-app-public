@@ -8,6 +8,7 @@ import {
   getStreakHistory,
   getGoalCompletion,
   getProductivityByCategory,
+  getHabitAnalytics,
 } from './analytics.service'
 
 export async function summary(req: Request, res: Response): Promise<void> {
@@ -53,5 +54,15 @@ export async function productivityByCategory(req: Request, res: Response): Promi
     new Date(startDate as string),
     new Date(endDate as string)
   )
+  res.json(successResponse(data))
+}
+
+export async function habitAnalytics(req: Request, res: Response): Promise<void> {
+  const userId = (req as AuthenticatedRequest).user.id
+  const { goalId, from, to } = req.query as { goalId: string; from: string; to: string }
+  if (!goalId) throw new AppError('goalId is required', 400)
+  const fromDate = from ? new Date(from) : new Date(Date.now() - 30 * 86400000)
+  const toDate = to ? new Date(to) : new Date()
+  const data = await getHabitAnalytics(userId, goalId, fromDate, toDate)
   res.json(successResponse(data))
 }

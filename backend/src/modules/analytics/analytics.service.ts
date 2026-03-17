@@ -1,5 +1,6 @@
 import { startOfDay, endOfDay, subDays, eachDayOfInterval, format } from 'date-fns'
 import { prisma } from '../../config/database'
+import { getHabitStreak } from '../habits/habits.service'
 
 export async function getSummary(userId: string) {
   const [totalTasks, completedTasks, activeGoals, streak] = await Promise.all([
@@ -143,4 +144,22 @@ export async function getProductivityByCategory(userId: string, startDate: Date,
   }
 
   return { data: Array.from(categoryMap.values()) }
+}
+
+export async function getHabitAnalytics(
+  userId: string,
+  goalId: string,
+  from: Date,
+  to: Date
+) {
+  const logs = await prisma.habitLog.findMany({
+    where: { userId, goalId, date: { gte: from, lte: to } },
+    orderBy: { date: 'asc' },
+    select: { date: true, missed: true },
+  })
+  const currentStreak = await getHabitStreak(goalId)
+  return {
+    currentStreak,
+    logs: logs.map((l) => ({ date: l.date.toISOString().split('T')[0], missed: l.missed })),
+  }
 }

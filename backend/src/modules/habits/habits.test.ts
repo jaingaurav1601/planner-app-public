@@ -90,3 +90,44 @@ describe('getHabitStreak', () => {
     expect(await getHabitStreak(goalId)).toBe(2)
   })
 })
+
+describe('GET /api/analytics/habits', () => {
+  it('returns 400 when goalId is missing', async () => {
+    const res = await api
+      .get('/api/analytics/habits')
+      .set('Authorization', `Bearer ${token}`)
+    expect(res.status).toBe(400)
+    expect(res.body.message).toMatch(/goalId/i)
+  })
+
+  it('returns currentStreak and logs array for a recurring goal', async () => {
+    const goalRes = await api
+      .post('/api/goals')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Gym', type: 'DAILY', startDate: new Date().toISOString(), isRecurring: true })
+    const goalId = goalRes.body.data.goal.id
+
+    // Insert 2 completed days
+    const d1 = new Date(); d1.setHours(0,0,0,0); d1.setDate(d1.getDate() - 1)
+    const d0 = new Date(); d0.setHours(0,0,0,0)
+    await prisma.habitLog.createMany({
+      data: [
+        { goalId, userId, date: d1, missed: false },
+        { goalId, userId, date: d0, missed: false },
+      ]
+    })
+
+    const from = new Date(Date.now() - 30 * 86400000).toISOString()
+    const to = new Date().toISOString()
+    const res = await api
+      .get(`/api/analytics/habits?goalId=${goalId}&from=${from}&to=${to}`)
+      .set('Authorization', `Bearer ${token}`)
+
+    expect(res.status).toBe(200)
+    expect(res.body.data.currentStreak).toBe(2)
+    expect(Array.isArray(res.body.data.logs)).toBe(true)
+    expect(res.body.data.logs).toHaveLength(2)
+    expect(res.body.data.logs[0]).toHaveProperty('date')
+    expect(res.body.data.logs[0]).toHaveProperty('missed')
+  })
+})
