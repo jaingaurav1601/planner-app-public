@@ -60,6 +60,7 @@ model User {
   notifications      Notification[]
   reminders          Reminder[]
   taskCompletionLog  TaskCompletionLog[]
+  habitLogs          HabitLog[]
 }
 
 model RefreshToken {
@@ -103,6 +104,7 @@ model Task {
   reminders    Reminder[]
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
+  isHabitTask  Boolean    @default(false)
 
   @@index([userId, scheduledAt])
   @@index([userId, status])
@@ -115,12 +117,15 @@ model Goal {
   type        GoalType
   status      GoalStatus @default(ACTIVE)
   startDate   DateTime
-  targetDate  DateTime
+  targetDate  DateTime?
   userId      String
   user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   goalTasks   GoalTask[]
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
+  isRecurring Boolean    @default(false)
+  habitIcon   String?
+  habitLogs   HabitLog[]
 
   @@index([userId, type, status])
 }
@@ -185,4 +190,18 @@ model Notification {
   createdAt DateTime         @default(now())
 
   @@index([userId, read, createdAt])
+}
+
+model HabitLog {
+  id        String   @id @default(cuid())
+  goalId    String
+  goal      Goal     @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime
+  missed    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([goalId, date])
+  @@index([userId, date])
 }
