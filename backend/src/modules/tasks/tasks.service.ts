@@ -158,5 +158,18 @@ export async function completeTask(id: string, userId: string) {
 
   await checkGoalsForTask(id, userId)
 
+  // Flip HabitLog if this is a cron-generated habit task
+  if (existing.isHabitTask) {
+    const todayMidnight = startOfDay(new Date())
+    const goalTask = await prisma.goalTask.findFirst({ where: { taskId: id } })
+    if (goalTask) {
+      await prisma.habitLog.upsert({
+        where: { goalId_date: { goalId: goalTask.goalId, date: todayMidnight } },
+        update: { missed: false },
+        create: { goalId: goalTask.goalId, userId: existing.userId, date: todayMidnight, missed: false },
+      })
+    }
+  }
+
   return { task, streakUpdated }
 }

@@ -138,6 +138,36 @@ describe('PATCH /api/tasks/:id', () => {
   })
 })
 
+describe('PATCH /api/tasks/:id/complete — HabitLog', () => {
+  it('flips HabitLog.missed to false when completing a habit task', async () => {
+    // Create a recurring goal
+    const goalRes = await api
+      .post('/api/goals')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Gym', type: 'DAILY', startDate: new Date().toISOString(), isRecurring: true })
+    const goalId = goalRes.body.data.goal.id
+
+    // Manually create a habit task linked to that goal (simulating what cron does)
+    const { prisma } = await import('../../config/database')
+    const todayMidnight = new Date(); todayMidnight.setHours(0,0,0,0)
+    const task = await prisma.task.create({
+      data: { title: 'Gym', userId, isHabitTask: true, scheduledAt: todayMidnight, status: 'TODO' }
+    })
+    await prisma.goalTask.create({ data: { taskId: task.id, goalId } })
+    await prisma.habitLog.create({ data: { goalId, userId, date: todayMidnight, missed: true } })
+
+    // Complete the task
+    const res = await api
+      .patch(`/api/tasks/${task.id}/complete`)
+      .set('Authorization', `Bearer ${token}`)
+    expect(res.status).toBe(200)
+
+    // HabitLog should now be missed=false
+    const log = await prisma.habitLog.findFirst({ where: { goalId, date: todayMidnight } })
+    expect(log?.missed).toBe(false)
+  })
+})
+
 describe('DELETE /api/tasks/:id', () => {
   it('deletes task', async () => {
     const create = await api.post('/api/tasks').set('Authorization', `Bearer ${token}`).send({ title: 'Delete me' })
