@@ -154,7 +154,7 @@ export async function createGoal(
 export async function updateGoal(
   id: string,
   userId: string,
-  data: { title?: string; description?: string; status?: string }
+  data: { title?: string; description?: string; status?: string; habitIcon?: string }
 ) {
   const existing = await prisma.goal.findFirst({ where: { id, userId } })
   if (!existing) throw new AppError('Goal not found', 404)
@@ -164,6 +164,7 @@ export async function updateGoal(
       ...(data.title !== undefined && { title: data.title }),
       ...(data.description !== undefined && { description: data.description }),
       ...(data.status !== undefined && { status: data.status as any }),
+      ...(data.habitIcon !== undefined && { habitIcon: data.habitIcon }),
     },
     select: GOAL_SELECT,
   })

@@ -157,6 +157,27 @@ describe('POST /api/goals/:id/tasks and progress', () => {
     expect(goalCheck.body.data.goal.status).toBe('COMPLETED')
   })
 
+  it('does not auto-complete recurring goal even when all tasks are done', async () => {
+    const goalRes = await api
+      .post('/api/goals')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Daily Gym', type: 'DAILY', startDate: new Date().toISOString(), isRecurring: true })
+    const goalId = goalRes.body.data.goal.id
+
+    const taskRes = await api
+      .post('/api/tasks')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Gym task', priority: 'MEDIUM' })
+    const taskId = taskRes.body.data.task.id
+
+    await api.post(`/api/goals/${goalId}/tasks`).set('Authorization', `Bearer ${token}`).send({ taskId })
+    await api.patch(`/api/tasks/${taskId}/complete`).set('Authorization', `Bearer ${token}`)
+
+    const goalCheck = await api.get(`/api/goals`).set('Authorization', `Bearer ${token}`)
+    const goal = goalCheck.body.data.goals.find((g: any) => g.id === goalId)
+    expect(goal.status).toBe('ACTIVE')
+  })
+
   it('returns 409 if task already linked to goal', async () => {
     const goalRes = await api.post('/api/goals').set('Authorization', `Bearer ${token}`).send(makeDailyGoal())
     const goalId = goalRes.body.data.goal.id
