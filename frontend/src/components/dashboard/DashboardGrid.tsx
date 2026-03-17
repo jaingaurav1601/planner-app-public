@@ -5,6 +5,7 @@ import { StatsCard } from './StatsCard'
 import { StreakWidget } from './StreakWidget'
 import { GoalProgressCard } from './GoalProgressCard'
 import { TodayTasksList } from './TodayTasksList'
+import { TodayHabitsList } from './TodayHabitsList'
 import { ActivityFeed } from './ActivityFeed'
 import { useStreaks } from '@/hooks/useStreaks'
 import { useTodayGoal, useThisWeekGoal } from '@/hooks/useGoals'
@@ -63,6 +64,10 @@ export function DashboardGrid() {
           label="Weekly Goal"
         />
       </div>
+
+      {/* Habits Row */}
+      <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Habits</p>
+      <TodayHabitsList />
 
       {/* Tasks + Activity Row */}
       <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Today</p>
