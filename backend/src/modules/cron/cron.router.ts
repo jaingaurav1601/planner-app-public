@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express'
-import { processNightlyStreaks } from '../streaks/streaks.service'
+import { processNightlyStreaks, generateHabitTasks, cleanupOldHabitTasks } from '../streaks/streaks.service'
 
 const cronRouter = Router()
 
@@ -17,7 +17,9 @@ function verifyCronSecret(req: Request, res: Response): boolean {
 cronRouter.post('/update-streaks', async (req: Request, res: Response) => {
   if (!verifyCronSecret(req, res)) return
   try {
-    await processNightlyStreaks()
+    await processNightlyStreaks()       // Phase 1: existing streak logic
+    await cleanupOldHabitTasks()        // Phase 3: clean up yesterday's missed tasks
+    await generateHabitTasks()          // Phase 2: create today's habit tasks
     res.json({ ok: true })
   } catch (err) {
     console.error('[cron/update-streaks] Error:', err)

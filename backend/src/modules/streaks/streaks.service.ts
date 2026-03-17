@@ -152,3 +152,57 @@ export async function processNightlyStreaks(): Promise<void> {
     }
   }
 }
+
+export async function generateHabitTasks(): Promise<void> {
+  const now = new Date()
+  const todayMidnight = startOfDay(now)
+  const isMonday = now.getDay() === 1
+
+  const recurringGoals = await prisma.goal.findMany({
+    where: { isRecurring: true, status: 'ACTIVE' },
+  })
+
+  for (const goal of recurringGoals) {
+    if (goal.type === 'WEEKLY' && !isMonday) continue
+
+    // Idempotency: check if habit task already exists for today
+    const existingTask = await prisma.task.findFirst({
+      where: {
+        userId: goal.userId,
+        isHabitTask: true,
+        scheduledAt: todayMidnight,
+        goalTasks: { some: { goalId: goal.id } },
+      },
+    })
+    if (existingTask) continue
+
+    const task = await prisma.task.create({
+      data: {
+        title: goal.title,
+        userId: goal.userId,
+        isHabitTask: true,
+        scheduledAt: todayMidnight,
+        status: 'TODO',
+      },
+    })
+
+    await prisma.goalTask.create({ data: { taskId: task.id, goalId: goal.id } })
+
+    await prisma.habitLog.upsert({
+      where: { goalId_date: { goalId: goal.id, date: todayMidnight } },
+      update: {},
+      create: { goalId: goal.id, userId: goal.userId, date: todayMidnight, missed: true },
+    })
+  }
+}
+
+export async function cleanupOldHabitTasks(): Promise<void> {
+  const todayMidnight = startOfDay(new Date())
+  await prisma.task.deleteMany({
+    where: {
+      isHabitTask: true,
+      status: 'TODO',
+      scheduledAt: { lt: todayMidnight },
+    },
+  })
+}

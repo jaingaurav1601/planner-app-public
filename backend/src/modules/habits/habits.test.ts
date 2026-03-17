@@ -131,3 +131,59 @@ describe('GET /api/analytics/habits', () => {
     expect(res.body.data.logs[0]).toHaveProperty('missed')
   })
 })
+
+describe('generateHabitTasks (cron phase 2)', () => {
+  it('creates tasks and HabitLogs for all active recurring goals', async () => {
+    const { generateHabitTasks } = await import('../streaks/streaks.service')
+    // Create two recurring goals (one DAILY, one WEEKLY)
+    await api.post('/api/goals').set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Gym', type: 'DAILY', startDate: new Date().toISOString(), isRecurring: true })
+    await api.post('/api/goals').set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Read', type: 'WEEKLY', startDate: new Date().toISOString(), isRecurring: true })
+
+    await generateHabitTasks()
+    const tasks = await prisma.task.findMany({ where: { userId, isHabitTask: true } })
+    const logs = await prisma.habitLog.findMany({ where: { userId } })
+
+    // DAILY goal always creates task; WEEKLY only on Monday
+    const isMonday = new Date().getDay() === 1
+    const expectedCount = isMonday ? 2 : 1
+    expect(tasks.length).toBe(expectedCount)
+    expect(logs.length).toBe(expectedCount)
+    expect(logs.every((l) => l.missed === true)).toBe(true)
+  })
+
+  it('is idempotent — running twice creates no duplicates', async () => {
+    const { generateHabitTasks } = await import('../streaks/streaks.service')
+    await api.post('/api/goals').set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Gym', type: 'DAILY', startDate: new Date().toISOString(), isRecurring: true })
+    await generateHabitTasks()
+    await generateHabitTasks()
+    const tasks = await prisma.task.findMany({ where: { userId, isHabitTask: true } })
+    expect(tasks.length).toBe(1)
+  })
+})
+
+describe('cleanupOldHabitTasks (cron phase 3)', () => {
+  it('deletes TODO habit tasks from previous days', async () => {
+    const { cleanupOldHabitTasks } = await import('../streaks/streaks.service')
+    const yesterday = new Date(); yesterday.setHours(0,0,0,0); yesterday.setDate(yesterday.getDate() - 1)
+    const task = await prisma.task.create({
+      data: { title: 'Old habit', userId, isHabitTask: true, scheduledAt: yesterday, status: 'TODO' }
+    })
+    await cleanupOldHabitTasks()
+    const found = await prisma.task.findUnique({ where: { id: task.id } })
+    expect(found).toBeNull()
+  })
+
+  it('does NOT delete IN_PROGRESS habit tasks', async () => {
+    const { cleanupOldHabitTasks } = await import('../streaks/streaks.service')
+    const yesterday = new Date(); yesterday.setHours(0,0,0,0); yesterday.setDate(yesterday.getDate() - 1)
+    const task = await prisma.task.create({
+      data: { title: 'In progress habit', userId, isHabitTask: true, scheduledAt: yesterday, status: 'IN_PROGRESS' }
+    })
+    await cleanupOldHabitTasks()
+    const found = await prisma.task.findUnique({ where: { id: task.id } })
+    expect(found).not.toBeNull()
+  })
+})
