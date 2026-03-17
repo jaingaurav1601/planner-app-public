@@ -16,7 +16,7 @@ export function Sidebar() {
   const pathname = usePathname()
 
   return (
-    <aside className="w-60 min-h-screen bg-[#0d1117] border-r border-[#1e2d40] text-white flex flex-col">
+    <aside className="hidden md:flex w-60 min-h-screen bg-[#0d1117] border-r border-[#1e2d40] text-white flex-col">
       <div className="p-6 border-b border-[#1e2d40]">
         <h1 className="text-xl font-semibold tracking-tight text-indigo-400" style={{ fontFamily: "'Syne', sans-serif" }}>Planner App</h1>
         <p className="text-xs text-slate-400 mt-1">Stay on track</p>
