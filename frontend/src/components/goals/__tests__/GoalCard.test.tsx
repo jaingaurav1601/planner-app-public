@@ -2,6 +2,20 @@ import React from 'react'
 import { render, screen } from '@testing-library/react'
 import { GoalCard } from '../GoalCard'
 
+jest.mock('@/components/reactbits/SpotlightCard', () => ({
+  __esModule: true,
+  default: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="spotlight-card">{children}</div>
+  ),
+}))
+
+jest.mock('@/components/reactbits/StarBorder', () => ({
+  __esModule: true,
+  default: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="star-border">{children}</div>
+  ),
+}))
+
 const baseGoal = {
   id: '1',
   title: 'Morning workout',
@@ -72,5 +86,20 @@ describe('GoalCard recurring features', () => {
   it('shows streak count for recurring goals', () => {
     render(<GoalCard goal={recurringGoal} habitStreak={5} />)
     expect(screen.getByText(/5/)).toBeInTheDocument()
+  })
+
+  it('wraps recurring goal in SpotlightCard', () => {
+    render(<GoalCard goal={recurringGoal} />)
+    expect(screen.getByTestId('spotlight-card')).toBeInTheDocument()
+  })
+
+  it('wraps in StarBorder when habitStreak >= 3', () => {
+    render(<GoalCard goal={recurringGoal} habitStreak={3} />)
+    expect(screen.getByTestId('star-border')).toBeInTheDocument()
+  })
+
+  it('does not wrap in StarBorder when habitStreak < 3', () => {
+    render(<GoalCard goal={recurringGoal} habitStreak={2} />)
+    expect(screen.queryByTestId('star-border')).not.toBeInTheDocument()
   })
 })
