@@ -9,6 +9,10 @@ import { ProductivityByCategoryChart } from '@/components/analytics/Productivity
 import { useCompletionRate, useStreakHistory, useGoalCompletion, useProductivityByCategory } from '@/hooks/useAnalytics'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
+// @ts-ignore
+import ShinyText from '@/components/reactbits/ShinyText'
+// @ts-ignore
+import FadeContent from '@/components/reactbits/FadeContent'
 
 export default function AnalyticsPage() {
   const today = format(new Date(), 'yyyy-MM-dd')
@@ -23,9 +27,11 @@ export default function AnalyticsPage() {
   const productivityByCategory = useProductivityByCategory()
 
   return (
-    <div className="p-6 space-y-6">
+    <FadeContent className="p-6 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Analytics</h1>
+        <h1 className="text-2xl font-bold">
+          <ShinyText>Analytics</ShinyText>
+        </h1>
         <p className="text-muted-foreground text-sm mt-1">Visualize your productivity trends.</p>
       </div>
 
@@ -71,6 +77,6 @@ export default function AnalyticsPage() {
           <ProductivityByCategoryChart data={productivityByCategory.data ?? []} />
         </ChartContainer>
       </div>
-    </div>
+    </FadeContent>
   )
 }

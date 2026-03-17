@@ -9,6 +9,10 @@ const config: Config = {
     }],
   },
   moduleNameMapper: {
+    '^@/components/reactbits/CountUp$': '<rootDir>/src/components/reactbits/__mocks__/CountUp.tsx',
+    '^@/components/reactbits/GlareHover$': '<rootDir>/src/components/reactbits/__mocks__/GlareHover.tsx',
+    '^@/components/reactbits/FadeContent$': '<rootDir>/src/components/reactbits/__mocks__/FadeContent.tsx',
+    '^@/components/reactbits/ShinyText$': '<rootDir>/src/components/reactbits/__mocks__/ShinyText.tsx',
     '^@/(.*)$': '<rootDir>/src/$1',
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
   },

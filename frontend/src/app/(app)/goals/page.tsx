@@ -6,6 +6,10 @@ import { GoalCard } from '@/components/goals/GoalCard'
 import { GoalForm } from '@/components/goals/GoalForm'
 import { useGoals, useDeleteGoal } from '@/hooks/useGoals'
 import type { Goal } from '@/types/goal.types'
+// @ts-ignore
+import ShinyText from '@/components/reactbits/ShinyText'
+// @ts-ignore
+import FadeContent from '@/components/reactbits/FadeContent'
 
 export default function GoalsPage() {
   const [showForm, setShowForm] = useState(false)
@@ -17,10 +21,12 @@ export default function GoalsPage() {
   const weekly = goals.filter((g) => g.type === 'WEEKLY')
 
   return (
-    <div className="p-6 space-y-8">
+    <FadeContent className="p-6 space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Goals</h1>
+          <h1 className="text-2xl font-bold">
+            <ShinyText>Goals</ShinyText>
+          </h1>
           <p className="text-muted-foreground mt-1 text-sm">Track your daily and weekly objectives.</p>
         </div>
         <Button onClick={() => setShowForm(true)} className="gap-2">
@@ -83,6 +89,6 @@ export default function GoalsPage() {
       )}
 
       <GoalForm open={showForm} onClose={() => setShowForm(false)} />
-    </div>
+    </FadeContent>
   )
 }

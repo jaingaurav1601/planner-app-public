@@ -6,6 +6,10 @@ import { TaskList } from '@/components/tasks/TaskList'
 import { TaskFilters } from '@/components/tasks/TaskFilters'
 import { TaskForm } from '@/components/tasks/TaskForm'
 import { useTasks } from '@/hooks/useTasks'
+// @ts-ignore
+import ShinyText from '@/components/reactbits/ShinyText'
+// @ts-ignore
+import FadeContent from '@/components/reactbits/FadeContent'
 
 export default function TasksPage() {
   const [searchInput, setSearchInput] = useState('')
@@ -27,9 +31,11 @@ export default function TasksPage() {
   const { data, isLoading, isError } = useTasks(Object.keys(params).length > 0 ? params : undefined)
 
   return (
-    <div className="p-4 md:p-6">
+    <FadeContent className="p-4 md:p-6">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">Tasks</h1>
+        <h1 className="text-2xl font-bold">
+          <ShinyText>Tasks</ShinyText>
+        </h1>
         <Button onClick={() => setIsFormOpen(true)}>+ New Task</Button>
       </div>
 
@@ -49,6 +55,6 @@ export default function TasksPage() {
         open={isFormOpen}
         onOpenChange={setIsFormOpen}
       />
-    </div>
+    </FadeContent>
   )
 }
