@@ -137,6 +137,7 @@ export async function generateDailyDoses() {
     include: { user: { select: { id: true, timezone: true } } },
   })
 
+  const upserts: Promise<unknown>[] = []
   for (const medicine of medicines) {
     const tz = medicine.user.timezone || 'UTC'
     const todayInTz = format(new Date(), 'yyyy-MM-dd', { timeZone: tz })
@@ -145,20 +146,23 @@ export async function generateDailyDoses() {
       const localDateTimeStr = `${todayInTz} ${time}:00`
       const scheduledAt = fromZonedTime(localDateTimeStr, tz)
 
-      await prisma.doseLog.upsert({
-        where: {
-          medicineId_scheduledAt: { medicineId: medicine.id, scheduledAt },
-        },
-        update: {},
-        create: {
-          medicineId: medicine.id,
-          userId: medicine.userId,
-          scheduledAt,
-          status: 'PENDING',
-        },
-      })
+      upserts.push(
+        prisma.doseLog.upsert({
+          where: {
+            medicineId_scheduledAt: { medicineId: medicine.id, scheduledAt },
+          },
+          update: {},
+          create: {
+            medicineId: medicine.id,
+            userId: medicine.userId,
+            scheduledAt,
+            status: 'PENDING',
+          },
+        })
+      )
     }
   }
+  await Promise.all(upserts)
 }
 
 /**

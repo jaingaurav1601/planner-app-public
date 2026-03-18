@@ -51,7 +51,7 @@ export async function logDoseHandler(req: Request, res: Response): Promise<void>
 
 export async function history(req: Request, res: Response): Promise<void> {
   const userId = (req as AuthenticatedRequest).user.id
-  const days = req.query.days as number | undefined
+  const days = req.query.days !== undefined ? Number(req.query.days) : undefined
   const logs = await getMedicineHistory(req.params['id'] as string, userId, days)
   res.json(successResponse({ logs }))
 }
