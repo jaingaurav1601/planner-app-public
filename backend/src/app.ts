@@ -15,6 +15,7 @@ import notificationsRouter from './modules/notifications/notifications.router'
 import analyticsRouter from './modules/analytics/analytics.router'
 import habitsRouter from './modules/habits/habits.router'
 import cronRouter from './modules/cron/cron.router'
+import medicinesRouter from './modules/medicines/medicines.router'
 
 const app = express()
 
@@ -40,6 +41,7 @@ app.use('/api/notifications', notificationsRouter)
 app.use('/api/analytics', analyticsRouter)
 app.use('/api/habits', habitsRouter)
 app.use('/api/cron', cronRouter)
+app.use('/api/medicines', medicinesRouter)
 
 app.use(errorMiddleware)
 
