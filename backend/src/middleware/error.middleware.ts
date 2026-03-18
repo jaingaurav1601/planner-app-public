@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express'
 import { AppError } from '../utils/errors'
 import { errorResponse } from '../utils/apiResponse'
+import { logger } from '../utils/logger'
 
 export const errorMiddleware = (
   err: Error,
@@ -12,6 +13,6 @@ export const errorMiddleware = (
     res.status(err.statusCode).json(errorResponse(err.message, err.errors))
     return
   }
-  console.error(err)
+  logger.error('server', 'Unhandled error', err)
   res.status(500).json(errorResponse('Internal server error'))
 }

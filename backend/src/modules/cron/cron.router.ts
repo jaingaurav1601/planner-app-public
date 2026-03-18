@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express'
 import { processNightlyStreaks, generateHabitTasks, cleanupOldHabitTasks } from '../streaks/streaks.service'
+import { logger } from '../../utils/logger'
 
 const cronRouter = Router()
 
@@ -22,7 +23,7 @@ cronRouter.post('/update-streaks', async (req: Request, res: Response) => {
     await generateHabitTasks()          // Phase 2: create today's habit tasks
     res.json({ ok: true })
   } catch (err) {
-    console.error('[cron/update-streaks] Error:', err)
+    logger.error('cron', 'Error processing update-streaks', err)
     res.status(500).json({ error: 'Failed' })
   }
 })

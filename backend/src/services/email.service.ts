@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer'
 import { env } from '../config/env'
+import { logger } from '../utils/logger'
 
 function createTransporter() {
   if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS) {
@@ -51,7 +52,7 @@ export async function sendReminderEmail(to: string, taskTitle: string, remindAt:
     })
     return true
   } catch (err) {
-    console.error('[email] Failed to send reminder email:', err)
+    logger.error('email', 'Failed to send reminder email', err)
     return false
   }
 }

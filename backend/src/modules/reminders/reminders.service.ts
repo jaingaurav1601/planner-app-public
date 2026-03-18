@@ -2,6 +2,7 @@ import { prisma } from '../../config/database'
 import { AppError } from '../../utils/errors'
 import { sendReminderEmail } from '../../services/email.service'
 import { createNotification } from '../notifications/notifications.service'
+import { logger } from '../../utils/logger'
 
 const REMINDER_SELECT = {
   id: true,
@@ -73,7 +74,7 @@ export async function processDueReminders(): Promise<void> {
         reminder.taskId
       )
     } catch (err) {
-      console.error(`[reminders] Failed to process reminder ${reminder.id}:`, err)
+      logger.error('reminders', `Failed to process reminder ${reminder.id}`, err)
     }
   }
 }
