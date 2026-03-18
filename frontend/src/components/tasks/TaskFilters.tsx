@@ -10,6 +10,7 @@ interface TaskFiltersProps {
   onSearchChange: (value: string) => void
   onStatusChange: (value: string) => void
   onPriorityChange: (value: string) => void
+  hideStatus?: boolean
 }
 
 export function TaskFilters({
@@ -19,6 +20,7 @@ export function TaskFilters({
   onSearchChange,
   onStatusChange,
   onPriorityChange,
+  hideStatus,
 }: TaskFiltersProps) {
   return (
     <div className="flex flex-wrap gap-3 mb-4">
@@ -30,18 +32,20 @@ export function TaskFilters({
         className="max-w-xs"
         aria-label="Search tasks"
       />
-      <select
-        value={status}
-        onChange={(e) => onStatusChange(e.target.value)}
-        className="border rounded px-3 py-1 text-sm bg-background"
-        aria-label="Filter by status"
-      >
-        <option value="">All Statuses</option>
-        <option value="TODO">To Do</option>
-        <option value="IN_PROGRESS">In Progress</option>
-        <option value="DONE">Done</option>
-        <option value="CANCELLED">Cancelled</option>
-      </select>
+      {!hideStatus && (
+        <select
+          value={status}
+          onChange={(e) => onStatusChange(e.target.value)}
+          className="border rounded px-3 py-1 text-sm bg-background"
+          aria-label="Filter by status"
+        >
+          <option value="">All Statuses</option>
+          <option value="TODO">To Do</option>
+          <option value="IN_PROGRESS">In Progress</option>
+          <option value="DONE">Done</option>
+          <option value="CANCELLED">Cancelled</option>
+        </select>
+      )}
       <select
         value={priority}
         onChange={(e) => onPriorityChange(e.target.value)}
