@@ -12,7 +12,9 @@ const envSchema = z.object({
   ),
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
-  RESEND_API_KEY: z.string().min(1),
+  RESEND_API_KEY: z.string().min(1).default(
+    process.env.NODE_ENV === 'production' ? (undefined as unknown as string) : 'dev-resend-key-placeholder'
+  ),
   RESEND_FROM_EMAIL: z.string().email().default('planner@verification.snapbooks.co.in'),
   PORT: z.coerce.number().default(4000),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),

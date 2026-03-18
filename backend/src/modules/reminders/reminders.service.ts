@@ -73,14 +73,19 @@ export async function processDueReminders(): Promise<void> {
   const dueReminders = await prisma.reminder.findMany({
     where: { sent: false, remindAt: { lte: new Date() } },
     include: {
-      user: { select: { email: true, name: true } },
+      user: { select: { id: true, email: true, name: true } },
       task: { select: { title: true } },
     },
   })
 
   for (const reminder of dueReminders) {
     try {
-      await sendReminderEmail(reminder.user.email, reminder.task.title, reminder.remindAt)
+      const emailSent = await sendReminderEmail(
+        reminder.userId,
+        reminder.user.email,
+        reminder.task.title,
+        reminder.remindAt
+      )
 
       await prisma.reminder.update({
         where: { id: reminder.id },
@@ -92,7 +97,8 @@ export async function processDueReminders(): Promise<void> {
         'TASK_REMINDER',
         `Reminder: ${reminder.task.title}`,
         `Your task "${reminder.task.title}" reminder has been sent.`,
-        reminder.taskId
+        reminder.taskId,
+        emailSent
       )
     } catch (err) {
       logger.error('reminders', `Failed to process reminder ${reminder.id}`, err)

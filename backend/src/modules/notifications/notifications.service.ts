@@ -16,10 +16,11 @@ export async function createNotification(
   type: NotificationType,
   title: string,
   body: string,
-  taskId?: string
+  taskId?: string,
+  emailSent?: boolean
 ) {
   return prisma.notification.create({
-    data: { userId, type, title, body, taskId },
+    data: { userId, type, title, body, taskId, emailSent: emailSent ?? false },
     select: { id: true, type: true, title: true, body: true, read: true, createdAt: true },
   })
 }
