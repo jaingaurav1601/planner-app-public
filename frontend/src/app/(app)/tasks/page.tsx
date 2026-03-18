@@ -3,8 +3,10 @@
 import React, { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { TaskList } from '@/components/tasks/TaskList'
+import { TaskBoard } from '@/components/tasks/TaskBoard'
 import { TaskFilters } from '@/components/tasks/TaskFilters'
 import { TaskForm } from '@/components/tasks/TaskForm'
+import { ViewToggle } from '@/components/tasks/ViewToggle'
 import { useTasks } from '@/hooks/useTasks'
 // @ts-ignore
 import ShinyText from '@/components/reactbits/ShinyText'
@@ -19,15 +21,26 @@ export default function TasksPage() {
   const [status, setStatus] = useState('')
   const [priority, setPriority] = useState('')
   const [isFormOpen, setIsFormOpen] = useState(false)
+  const [view, setView] = useState<'list' | 'board'>(() => {
+    if (typeof window === 'undefined') return 'list'
+    const stored = localStorage.getItem('planner-tasks-view')
+    return stored === 'board' ? 'board' : 'list'
+  })
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchInput), 400)
     return () => clearTimeout(timer)
   }, [searchInput])
 
+  const handleViewChange = (v: 'list' | 'board') => {
+    setView(v)
+    localStorage.setItem('planner-tasks-view', v)
+    if (v === 'board') setStatus('')
+  }
+
   const params: Record<string, string> = {}
   if (debouncedSearch) params.search = debouncedSearch
-  if (status) params.status = status
+  if (status && view !== 'board') params.status = status
   if (priority) params.priority = priority
 
   const { data, isLoading, isError } = useTasks(Object.keys(params).length > 0 ? params : undefined)
@@ -38,7 +51,10 @@ export default function TasksPage() {
         <h1 className="text-2xl font-bold">
           <ShinyText>Tasks</ShinyText>
         </h1>
-        <Button onClick={() => setIsFormOpen(true)}>+ New Task</Button>
+        <div className="flex items-center gap-3">
+          <ViewToggle view={view} onChange={handleViewChange} />
+          <Button onClick={() => setIsFormOpen(true)}>+ New Task</Button>
+        </div>
       </div>
 
       <TaskFilters
@@ -48,10 +64,16 @@ export default function TasksPage() {
         onSearchChange={setSearchInput}
         onStatusChange={setStatus}
         onPriorityChange={setPriority}
+        hideStatus={view === 'board'}
       />
 
       {isError && <p className="text-sm text-destructive mb-4">Failed to load tasks. Please try again.</p>}
-      <TaskList tasks={data?.tasks ?? []} isLoading={isLoading} />
+
+      {view === 'list' ? (
+        <TaskList tasks={data?.tasks ?? []} isLoading={isLoading} />
+      ) : (
+        <TaskBoard tasks={data?.tasks ?? []} isLoading={isLoading} />
+      )}
 
       <TaskForm
         open={isFormOpen}
