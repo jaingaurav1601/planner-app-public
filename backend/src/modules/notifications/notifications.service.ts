@@ -79,6 +79,7 @@ export async function markNotificationAsRead(id: string, userId: string) {
 /**
  * Marks all of the user's notifications as read.
  * @param userId - The authenticated user's ID
+ * @returns Number of notifications updated
  */
 export async function markAllNotificationsAsRead(userId: string) {
   const result = await prisma.notification.updateMany({
