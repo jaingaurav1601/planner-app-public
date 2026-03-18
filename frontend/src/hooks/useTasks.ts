@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { tasksService } from '@/services/tasks.service'
-import type { CreateTaskInput } from '@/types/task.types'
+import type { CreateTaskInput, UpdateTaskInput } from '@/types/task.types'
 
 export function useTasks(params?: Record<string, string>) {
   return useQuery({
@@ -62,5 +62,38 @@ export function useDeleteTask() {
   return useMutation({
     mutationFn: (id: string) => tasksService.deleteTask(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tasks'] }),
+  })
+}
+
+export function useUpdateTask() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: UpdateTaskInput }) =>
+      tasksService.updateTask(id, data),
+    onMutate: async ({ id, data }) => {
+      await queryClient.cancelQueries({ queryKey: ['tasks'] })
+      const prevEntries = queryClient.getQueriesData<{ tasks?: Array<{ id: string }> }>({
+        queryKey: ['tasks'],
+      })
+      queryClient.setQueriesData({ queryKey: ['tasks'] }, (old: unknown) => {
+        const oldData = old as { tasks?: Array<Record<string, unknown>> } | undefined
+        if (!oldData?.tasks) return old
+        return {
+          ...oldData,
+          tasks: oldData.tasks.map((t) => (t.id === id ? { ...t, ...data } : t)),
+        }
+      })
+      return { prevEntries }
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prevEntries) {
+        ctx.prevEntries.forEach(([queryKey, data]) => {
+          queryClient.setQueryData(queryKey, data)
+        })
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['tasks'] })
+    },
   })
 }

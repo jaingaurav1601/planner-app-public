@@ -1,6 +1,6 @@
 import api from '@/lib/api'
 import type { ApiResponse } from '@/types/api.types'
-import type { TasksResponse, Task, CreateTaskInput } from '@/types/task.types'
+import type { TasksResponse, Task, CreateTaskInput, UpdateTaskInput } from '@/types/task.types'
 
 export const tasksService = {
   getTasks: async (params?: Record<string, string>) => {
@@ -18,7 +18,7 @@ export const tasksService = {
     return data.data
   },
 
-  updateTask: async (id: string, input: Partial<CreateTaskInput>) => {
+  updateTask: async (id: string, input: UpdateTaskInput) => {
     const { data } = await api.patch<ApiResponse<{ task: Task }>>(`/api/tasks/${id}`, input)
     return data.data
   },
