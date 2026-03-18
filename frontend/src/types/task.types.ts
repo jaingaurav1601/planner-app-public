@@ -31,3 +31,13 @@ export interface CreateTaskInput {
   scheduledAt?: string
   dueDate?: string
 }
+
+export interface UpdateTaskInput {
+  title?: string
+  description?: string | null
+  priority?: Priority
+  status?: TaskStatus
+  categoryId?: string | null
+  scheduledAt?: string | null
+  dueDate?: string | null
+}
