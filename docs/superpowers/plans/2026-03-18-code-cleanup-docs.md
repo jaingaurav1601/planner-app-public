@@ -385,8 +385,12 @@ In `listGoals` (around line 53):
 ```ts
 // Before:
 const where: any = { userId }
+if (query.type) where.type = query.type
+if (query.status) where.status = query.status
 // After:
 const where: Prisma.GoalWhereInput = { userId }
+if (query.type) where.type = query.type as GoalType
+if (query.status) where.status = query.status as GoalStatus
 ```
 
 In `createGoal` (around line 137):
@@ -822,7 +826,7 @@ export async function getGoalCompletion(...)
  * @param userId - The authenticated user's ID
  * @param startDate - Start of the date range
  * @param endDate - End of the date range
- * @returns Array of { category, total, completed } objects
+ * @returns Object with `data` array of { categoryId, categoryName, color, total, completed } objects
  */
 export async function getProductivityByCategory(...)
 
@@ -898,6 +902,7 @@ export async function getReminders(...)
  * @param taskId - The task to remind about
  * @param remindAt - Date/time for the reminder
  * @throws AppError 404 if task not found
+ * @throws AppError 400 if remindAt is in the past
  * @returns The created Reminder record
  */
 export async function createReminder(...)
@@ -911,8 +916,8 @@ export async function createReminder(...)
 export async function deleteReminder(...)
 
 /**
- * Cron job — finds reminders due in the last minute and sends TASK_REMINDER notifications.
- * Marks each reminder as sent (sent=true, sentAt=now) after notifying so it does not trigger again.
+ * Cron job — finds all unsent reminders due at or before now, sends a reminder email, then
+ * marks each reminder as sent (sent=true, sentAt=now) and creates a TASK_REMINDER notification.
  */
 export async function processDueReminders(...)
 ```
