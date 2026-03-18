@@ -2,6 +2,7 @@ import { startOfDay, isSameDay, subDays } from 'date-fns'
 import { prisma } from '../../config/database'
 import { AppError } from '../../utils/errors'
 import { createNotification } from '../notifications/notifications.service'
+import { STREAK_HISTORY_DAYS, MONDAY } from '../../constants/time'
 
 /**
  * Pure function — calculates current streak length from a list of active dates.
@@ -65,7 +66,7 @@ export async function handleTaskCompletion(userId: string, completedAt: Date): P
     where: { userId },
     select: { date: true },
     orderBy: { date: 'desc' },
-    take: 400, // ~1 year
+    take: STREAK_HISTORY_DAYS,
   })
 
   const newStreak = calculateStreakFromLogs(logs.map(l => l.date))
@@ -156,7 +157,7 @@ export async function processNightlyStreaks(): Promise<void> {
 export async function generateHabitTasks(): Promise<void> {
   const now = new Date()
   const todayMidnight = startOfDay(now)
-  const isMonday = now.getDay() === 1
+  const isMonday = now.getDay() === MONDAY
 
   const recurringGoals = await prisma.goal.findMany({
     where: { isRecurring: true, status: 'ACTIVE' },

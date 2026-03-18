@@ -2,6 +2,7 @@ import { Request, Response } from 'express'
 import { AuthenticatedRequest } from '../../middleware/auth.middleware'
 import { successResponse } from '../../utils/apiResponse'
 import { AppError } from '../../utils/errors'
+import { MS_PER_DAY } from '../../constants/time'
 import {
   getSummary,
   getCompletionRate,
@@ -61,7 +62,7 @@ export async function habitAnalytics(req: Request, res: Response): Promise<void>
   const userId = (req as AuthenticatedRequest).user.id
   const { goalId, from, to } = req.query as { goalId: string; from: string; to: string }
   if (!goalId) throw new AppError('goalId is required', 400)
-  const fromDate = from ? new Date(from) : new Date(Date.now() - 30 * 86400000)
+  const fromDate = from ? new Date(from) : new Date(Date.now() - 30 * MS_PER_DAY)
   const toDate = to ? new Date(to) : new Date()
   const data = await getHabitAnalytics(userId, goalId, fromDate, toDate)
   res.json(successResponse(data))

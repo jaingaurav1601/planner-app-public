@@ -1,5 +1,6 @@
 import { startOfDay } from 'date-fns'
 import { prisma } from '../../config/database'
+import { MS_PER_DAY } from '../../constants/time'
 
 export async function getHabitStreak(goalId: string): Promise<number> {
   const logs = await prisma.habitLog.findMany({
@@ -13,7 +14,7 @@ export async function getHabitStreak(goalId: string): Promise<number> {
 
   for (let i = 0; i < logs.length; i++) {
     const logDate = startOfDay(new Date(logs[i].date)).getTime()
-    const expectedDate = today - i * 86400000
+    const expectedDate = today - i * MS_PER_DAY
     if (logDate !== expectedDate) break
     if (logs[i].missed) break
     streak++
