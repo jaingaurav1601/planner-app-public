@@ -14,6 +14,12 @@ const REMINDER_SELECT = {
   createdAt: true,
 } as const
 
+/**
+ * Returns reminders for a user, optionally filtered by task.
+ * @param userId - The authenticated user's ID
+ * @param taskId - Optional task ID to filter by
+ * @returns Array of Reminder records
+ */
 export async function getReminders(userId: string, taskId?: string) {
   return prisma.reminder.findMany({
     where: { userId, ...(taskId ? { taskId } : {}) },
@@ -22,6 +28,15 @@ export async function getReminders(userId: string, taskId?: string) {
   })
 }
 
+/**
+ * Creates a reminder for a task at a specific time.
+ * @param userId - The authenticated user's ID
+ * @param taskId - The task to remind about
+ * @param remindAt - Date/time for the reminder
+ * @throws AppError 404 if task not found
+ * @throws AppError 400 if remindAt is in the past
+ * @returns The created Reminder record
+ */
 export async function createReminder(userId: string, taskId: string, remindAt: Date) {
   // Validate task belongs to user
   const task = await prisma.task.findFirst({ where: { id: taskId, userId } })
@@ -38,6 +53,12 @@ export async function createReminder(userId: string, taskId: string, remindAt: D
   })
 }
 
+/**
+ * Deletes a reminder.
+ * @param id - Reminder ID
+ * @param userId - The authenticated user's ID
+ * @throws AppError 404 if not found
+ */
 export async function deleteReminder(id: string, userId: string) {
   const existing = await prisma.reminder.findFirst({ where: { id, userId } })
   if (!existing) throw new AppError('Reminder not found', 404)
@@ -45,8 +66,8 @@ export async function deleteReminder(id: string, userId: string) {
 }
 
 /**
- * Called by the cron job every minute.
- * Finds all unsent reminders that are due and sends emails.
+ * Cron job — finds all unsent reminders due at or before now, sends a reminder email, then
+ * marks each reminder as sent (sent=true, sentAt=now) and creates a TASK_REMINDER notification.
  */
 export async function processDueReminders(): Promise<void> {
   const dueReminders = await prisma.reminder.findMany({

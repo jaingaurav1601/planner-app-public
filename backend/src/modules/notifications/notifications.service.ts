@@ -2,6 +2,15 @@ import { prisma } from '../../config/database'
 import { NotificationType } from '@prisma/client'
 import { AppError } from '../../utils/errors'
 
+/**
+ * Creates a notification for the user.
+ * @param userId - The recipient user's ID
+ * @param type - Notification type (TASK_REMINDER | STREAK_AT_RISK | GOAL_COMPLETED | STREAK_BROKEN | SYSTEM)
+ * @param title - Short notification title
+ * @param body - Full notification body text
+ * @param taskId - Optional task ID to associate with the notification
+ * @returns The created Notification record
+ */
 export async function createNotification(
   userId: string,
   type: NotificationType,
@@ -25,6 +34,12 @@ const NOTIFICATION_SELECT = {
   createdAt: true,
 } as const
 
+/**
+ * Returns notifications for a user, newest first.
+ * @param userId - The authenticated user's ID
+ * @param filters - Optional filter object. Pass `{ read: false }` for unread only, `{ read: true }` for read only, or omit for all.
+ * @returns Object with `notifications` array and `unreadCount`
+ */
 export async function getNotifications(
   userId: string,
   filters: { read?: boolean } = {}
@@ -44,6 +59,13 @@ export async function getNotifications(
   return { notifications, unreadCount }
 }
 
+/**
+ * Marks a single notification as read.
+ * @param id - Notification ID
+ * @param userId - The authenticated user's ID
+ * @throws AppError 404 if not found
+ * @returns The updated Notification record
+ */
 export async function markNotificationAsRead(id: string, userId: string) {
   const existing = await prisma.notification.findFirst({ where: { id, userId } })
   if (!existing) throw new AppError('Notification not found', 404)
@@ -54,6 +76,10 @@ export async function markNotificationAsRead(id: string, userId: string) {
   })
 }
 
+/**
+ * Marks all of the user's notifications as read.
+ * @param userId - The authenticated user's ID
+ */
 export async function markAllNotificationsAsRead(userId: string) {
   const result = await prisma.notification.updateMany({
     where: { userId, read: false },
@@ -62,6 +88,12 @@ export async function markAllNotificationsAsRead(userId: string) {
   return result.count
 }
 
+/**
+ * Deletes a notification.
+ * @param id - Notification ID
+ * @param userId - The authenticated user's ID
+ * @throws AppError 404 if not found
+ */
 export async function deleteNotification(id: string, userId: string) {
   const existing = await prisma.notification.findFirst({ where: { id, userId } })
   if (!existing) throw new AppError('Notification not found', 404)

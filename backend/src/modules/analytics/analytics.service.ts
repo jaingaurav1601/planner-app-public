@@ -2,6 +2,11 @@ import { startOfDay, endOfDay, subDays, eachDayOfInterval, format } from 'date-f
 import { prisma } from '../../config/database'
 import { getHabitStreak } from '../habits/habits.service'
 
+/**
+ * Returns a high-level productivity summary for the user.
+ * @param userId - The authenticated user's ID
+ * @returns Object with totalTasks, completedTasks, currentStreak, longestStreak, activeGoals, totalTasksDone
+ */
 export async function getSummary(userId: string) {
   const [totalTasks, completedTasks, activeGoals, streak] = await Promise.all([
     prisma.task.count({ where: { userId } }),
@@ -20,6 +25,14 @@ export async function getSummary(userId: string) {
   }
 }
 
+/**
+ * Calculates the task completion rate (percentage) for a date range.
+ * Groups by day and returns a time-series array.
+ * @param userId - The authenticated user's ID
+ * @param startDate - Start of the date range (inclusive)
+ * @param endDate - End of the date range (inclusive)
+ * @returns Object with `data` array of { date, total, completed, rate } objects
+ */
 export async function getCompletionRate(userId: string, startDate: Date, endDate: Date) {
   const start = startOfDay(startDate)
   const end = endOfDay(endDate)
@@ -54,6 +67,13 @@ export async function getCompletionRate(userId: string, startDate: Date, endDate
   return { data }
 }
 
+/**
+ * Returns streak history as a time series: one entry per day in the last N days,
+ * indicating whether the user had any task activity.
+ * @param userId - The authenticated user's ID
+ * @param days - Number of days to look back
+ * @returns Object with `data` array of { date, taskCount, hadActivity } objects
+ */
 export async function getStreakHistory(userId: string, days: number) {
   const today = startOfDay(new Date())
   const startDate = subDays(today, days - 1)
@@ -82,6 +102,14 @@ export async function getStreakHistory(userId: string, days: number) {
   return { data }
 }
 
+/**
+ * Returns completion stats for goals created in a date range.
+ * @param userId - The authenticated user's ID
+ * @param type - Optional goal type filter (DAILY | WEEKLY)
+ * @param startDate - Start of the date range
+ * @param endDate - End of the date range
+ * @returns Object with `data` array containing period label, total goals, and completed count
+ */
 export async function getGoalCompletion(
   userId: string,
   type: string | undefined,
@@ -107,6 +135,13 @@ export async function getGoalCompletion(
   }
 }
 
+/**
+ * Returns task completion breakdown by category for a date range.
+ * @param userId - The authenticated user's ID
+ * @param startDate - Start of the date range
+ * @param endDate - End of the date range
+ * @returns Object with `data` array of { categoryId, categoryName, color, total, completed } objects
+ */
 export async function getProductivityByCategory(userId: string, startDate: Date, endDate: Date) {
   const start = startOfDay(startDate)
   const end = endOfDay(endDate)
@@ -146,6 +181,14 @@ export async function getProductivityByCategory(userId: string, startDate: Date,
   return { data: Array.from(categoryMap.values()) }
 }
 
+/**
+ * Returns habit analytics for a specific goal: current streak and daily log history.
+ * @param userId - The authenticated user's ID
+ * @param goalId - The habit goal to retrieve analytics for
+ * @param from - Start of the date range
+ * @param to - End of the date range
+ * @returns Object with `currentStreak` (number) and `logs` array of { date, missed } entries
+ */
 export async function getHabitAnalytics(
   userId: string,
   goalId: string,
