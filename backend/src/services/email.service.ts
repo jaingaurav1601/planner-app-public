@@ -1,27 +1,43 @@
-import nodemailer from 'nodemailer'
-import { env } from '../config/env'
+import { Resend } from 'resend'
+import { prisma } from '../config/database'
 import { logger } from '../utils/logger'
+import { startOfDay, endOfDay } from 'date-fns'
+import { env } from '../config/env'
 
-function createTransporter() {
-  if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS) {
-    // Return a test/preview transporter when SMTP is not configured
-    return nodemailer.createTransport({
-      host: 'localhost',
-      port: 1025,
-      ignoreTLS: true,
-    })
-  }
-  return nodemailer.createTransport({
-    host: env.SMTP_HOST,
-    port: env.SMTP_PORT || 587,
-    secure: env.SMTP_PORT === 465,
-    auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
+const resend = new Resend(env.RESEND_API_KEY)
+const FROM = env.RESEND_FROM_EMAIL
+const DAILY_EMAIL_CAP = 3
+
+/**
+ * Returns the count of emails sent to a user today (UTC day boundary).
+ * Counts Notification records with emailSent=true — covers all email types (task + medicine).
+ */
+async function getEmailsSentToday(userId: string): Promise<number> {
+  return prisma.notification.count({
+    where: {
+      userId,
+      emailSent: true,
+      createdAt: { gte: startOfDay(new Date()), lte: endOfDay(new Date()) },
+    },
   })
 }
 
-const transporter = createTransporter()
+/**
+ * Sends a task reminder email via Resend.
+ * @param userId - Used to check daily email cap
+ * @param to - Recipient email address
+ * @param taskTitle - Task title to display
+ * @param remindAt - Scheduled reminder time
+ * @returns true if email was sent, false if capped or failed
+ */
+export async function sendReminderEmail(
+  userId: string,
+  to: string,
+  taskTitle: string,
+  remindAt: Date
+): Promise<boolean> {
+  if ((await getEmailsSentToday(userId)) >= DAILY_EMAIL_CAP) return false
 
-export async function sendReminderEmail(to: string, taskTitle: string, remindAt: Date) {
   const formattedTime = remindAt.toLocaleString('en-US', {
     weekday: 'short',
     month: 'short',
@@ -30,29 +46,69 @@ export async function sendReminderEmail(to: string, taskTitle: string, remindAt:
     minute: '2-digit',
   })
 
-  const html = `
-    <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2 style="color: #6366f1;">⏰ Task Reminder</h2>
-      <p>This is a reminder for your task:</p>
-      <div style="background: #f3f4f6; padding: 16px; border-radius: 8px; margin: 16px 0;">
-        <strong style="font-size: 18px;">${taskTitle}</strong>
+  const { error } = await resend.emails.send({
+    from: FROM,
+    to,
+    subject: `⏰ Reminder: ${taskTitle}`,
+    html: `
+      <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #6366f1;">⏰ Task Reminder</h2>
+        <p>This is a reminder for your task:</p>
+        <div style="background: #f3f4f6; padding: 16px; border-radius: 8px; margin: 16px 0;">
+          <strong style="font-size: 18px;">${taskTitle}</strong>
+        </div>
+        <p style="color: #6b7280;">Scheduled for: <strong>${formattedTime}</strong></p>
+        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;">
+        <p style="color: #9ca3af; font-size: 14px;">Planner App — Your daily companion</p>
       </div>
-      <p style="color: #6b7280;">Scheduled for: <strong>${formattedTime}</strong></p>
-      <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;">
-      <p style="color: #9ca3af; font-size: 14px;">Planner App — Your daily task companion</p>
-    </div>
-  `
+    `,
+  })
 
-  try {
-    await transporter.sendMail({
-      from: env.SMTP_FROM || 'Planner App <noreply@planner.app>',
-      to,
-      subject: `⏰ Reminder: ${taskTitle}`,
-      html,
-    })
-    return true
-  } catch (err) {
-    logger.error('email', 'Failed to send reminder email', err)
+  if (error) {
+    logger.error('email', 'Failed to send reminder email', error)
     return false
   }
+  return true
+}
+
+/**
+ * Sends a grouped medicine reminder email listing all due medicines.
+ * @param userId - Used to check daily email cap
+ * @param to - Recipient email address
+ * @param medicines - Array of due medicines to list
+ * @returns true if email was sent, false if capped or failed
+ */
+export async function sendMedicineReminderEmail(
+  userId: string,
+  to: string,
+  medicines: Array<{ name: string; dosage: string | null }>
+): Promise<boolean> {
+  if ((await getEmailsSentToday(userId)) >= DAILY_EMAIL_CAP) return false
+
+  const lines = medicines
+    .map((m) => `<li><strong>${m.name}</strong>${m.dosage ? ` — ${m.dosage}` : ''}</li>`)
+    .join('')
+
+  const { error } = await resend.emails.send({
+    from: FROM,
+    to,
+    subject: `💊 Medicine Reminder`,
+    html: `
+      <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #6366f1;">💊 Time to take your medicine</h2>
+        <p>The following doses are due now:</p>
+        <ul style="background: #f3f4f6; padding: 16px 16px 16px 32px; border-radius: 8px; margin: 16px 0;">
+          ${lines}
+        </ul>
+        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;">
+        <p style="color: #9ca3af; font-size: 14px;">Planner App — Your daily companion</p>
+      </div>
+    `,
+  })
+
+  if (error) {
+    logger.error('email', 'Failed to send medicine reminder email', error)
+    return false
+  }
+  return true
 }
