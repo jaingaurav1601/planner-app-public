@@ -19,6 +19,11 @@ const GOAL_SELECT = {
   habitIcon: true,
 } as const
 
+/**
+ * Calculates progress for a goal based on its linked tasks.
+ * @param goalId - The goal ID
+ * @returns Progress object with total task count, done count, and percentage (0–100)
+ */
 export async function getGoalProgress(goalId: string) {
   const goalTasks = await prisma.goalTask.findMany({
     where: { goalId },
@@ -30,6 +35,12 @@ export async function getGoalProgress(goalId: string) {
   return { total, done, percentage }
 }
 
+/**
+ * Checks if a non-recurring goal is 100% complete and marks it COMPLETED if so.
+ * Sends a GOAL_COMPLETED notification. No-op for recurring goals.
+ * @param goalId - The goal ID
+ * @param userId - The authenticated user's ID
+ */
 export async function checkAndCompleteGoal(goalId: string, userId: string) {
   const goal = await prisma.goal.findUnique({ where: { id: goalId } })
   if (!goal || goal.isRecurring) return // recurring goals never auto-complete
@@ -47,6 +58,12 @@ export async function checkAndCompleteGoal(goalId: string, userId: string) {
   }
 }
 
+/**
+ * Lists all goals for a user, with optional type and status filters.
+ * @param userId - The authenticated user's ID
+ * @param query - Filter options: type (DAILY|WEEKLY), status
+ * @returns Array of goals ordered by creation date descending
+ */
 export async function listGoals(
   userId: string,
   query: { type?: string; status?: string }
@@ -62,6 +79,12 @@ export async function listGoals(
   })
 }
 
+/**
+ * Returns the active DAILY goal for today, including progress.
+ * Includes both recurring goals and one-time goals whose targetDate is today or later.
+ * @param userId - The authenticated user's ID
+ * @returns Object with goal (or null) and progress
+ */
 export async function getTodayGoal(userId: string) {
   const today = new Date()
   const goal = await prisma.goal.findFirst({
@@ -81,6 +104,11 @@ export async function getTodayGoal(userId: string) {
   return { goal, progress }
 }
 
+/**
+ * Returns the active WEEKLY goal for this week, including progress.
+ * @param userId - The authenticated user's ID
+ * @returns Object with goal (or null) and progress
+ */
 export async function getThisWeekGoal(userId: string) {
   const now = new Date()
   const weekStart = startOfWeek(now, { weekStartsOn: 1 })
@@ -101,6 +129,13 @@ export async function getThisWeekGoal(userId: string) {
   return { goal, progress }
 }
 
+/**
+ * Fetches a single goal by ID with its progress and linked tasks.
+ * @param id - Goal ID
+ * @param userId - The authenticated user's ID
+ * @throws AppError 404 if not found
+ * @returns Object with goal, progress, and tasks array
+ */
 export async function getGoalById(id: string, userId: string) {
   const goal = await prisma.goal.findFirst({
     where: { id, userId },
@@ -119,6 +154,13 @@ export async function getGoalById(id: string, userId: string) {
   return { goal, progress, tasks: tasks.map(gt => gt.task) }
 }
 
+/**
+ * Creates a new goal. For recurring goals, immediately creates today's habit task
+ * and an initial HabitLog (so the dashboard reflects it without waiting for cron).
+ * @param userId - The authenticated user's ID
+ * @param data - Goal fields: title, type, startDate, targetDate (optional for recurring), isRecurring, habitIcon
+ * @returns The created goal
+ */
 export async function createGoal(
   userId: string,
   data: {
@@ -172,6 +214,14 @@ export async function createGoal(
   return goal
 }
 
+/**
+ * Updates an existing goal's mutable fields.
+ * @param id - Goal ID
+ * @param userId - The authenticated user's ID
+ * @param data - Partial fields: title, description, status, habitIcon
+ * @throws AppError 404 if not found
+ * @returns The updated goal
+ */
 export async function updateGoal(
   id: string,
   userId: string,
@@ -191,12 +241,26 @@ export async function updateGoal(
   })
 }
 
+/**
+ * Deletes a goal and all its linked GoalTask records (via cascade).
+ * @param id - Goal ID
+ * @param userId - The authenticated user's ID
+ * @throws AppError 404 if not found
+ */
 export async function deleteGoal(id: string, userId: string) {
   const existing = await prisma.goal.findFirst({ where: { id, userId } })
   if (!existing) throw new AppError('Goal not found', 404)
   await prisma.goal.delete({ where: { id } })
 }
 
+/**
+ * Links an existing task to a goal.
+ * @param goalId - Goal ID
+ * @param taskId - Task ID to link
+ * @param userId - The authenticated user's ID
+ * @throws AppError 404 if goal or task not found, 409 if already linked
+ * @returns The created GoalTask record
+ */
 export async function linkTaskToGoal(goalId: string, taskId: string, userId: string) {
   const goal = await prisma.goal.findFirst({ where: { id: goalId, userId } })
   if (!goal) throw new AppError('Goal not found', 404)
@@ -209,6 +273,13 @@ export async function linkTaskToGoal(goalId: string, taskId: string, userId: str
   return prisma.goalTask.create({ data: { goalId, taskId } })
 }
 
+/**
+ * Removes the link between a task and a goal.
+ * @param goalId - Goal ID
+ * @param taskId - Task ID to unlink
+ * @param userId - The authenticated user's ID
+ * @throws AppError 404 if goal or link not found
+ */
 export async function unlinkTaskFromGoal(goalId: string, taskId: string, userId: string) {
   const goal = await prisma.goal.findFirst({ where: { id: goalId, userId } })
   if (!goal) throw new AppError('Goal not found', 404)
@@ -220,8 +291,10 @@ export async function unlinkTaskFromGoal(goalId: string, taskId: string, userId:
 }
 
 /**
- * Called after a task is completed — checks all goals containing that task
- * and auto-completes any that are 100% done.
+ * After a task is completed, checks all goals containing that task
+ * and auto-completes any non-recurring goals that are 100% done.
+ * @param taskId - The completed task's ID
+ * @param userId - The authenticated user's ID
  */
 export async function checkGoalsForTask(taskId: string, userId: string) {
   const goalTasks = await prisma.goalTask.findMany({
