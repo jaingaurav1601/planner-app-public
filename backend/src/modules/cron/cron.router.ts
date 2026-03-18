@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express'
 import { processNightlyStreaks, generateHabitTasks, cleanupOldHabitTasks } from '../streaks/streaks.service'
+import { generateDailyDoses, notifyDueDoses } from '../medicines/medicines.service'
 import { logger } from '../../utils/logger'
 
 const cronRouter = Router()
@@ -24,6 +25,28 @@ cronRouter.post('/update-streaks', async (req: Request, res: Response) => {
     res.json({ ok: true })
   } catch (err) {
     logger.error('cron', 'Error processing update-streaks', err)
+    res.status(500).json({ error: 'Failed' })
+  }
+})
+
+cronRouter.post('/medicines/generate', async (req: Request, res: Response) => {
+  if (!verifyCronSecret(req, res)) return
+  try {
+    await generateDailyDoses()
+    res.json({ ok: true })
+  } catch (err) {
+    logger.error('cron', 'Error generating daily doses', err)
+    res.status(500).json({ error: 'Failed' })
+  }
+})
+
+cronRouter.post('/medicines/notify', async (req: Request, res: Response) => {
+  if (!verifyCronSecret(req, res)) return
+  try {
+    await notifyDueDoses()
+    res.json({ ok: true })
+  } catch (err) {
+    logger.error('cron', 'Error notifying due doses', err)
     res.status(500).json({ error: 'Failed' })
   }
 })

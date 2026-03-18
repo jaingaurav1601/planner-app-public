@@ -16,6 +16,14 @@
     {
       "path": "/api/cron/update-streaks",
       "schedule": "5 0 * * *"
+    },
+    {
+      "path": "/api/cron/medicines/generate",
+      "schedule": "1 0 * * *"
+    },
+    {
+      "path": "/api/cron/medicines/notify",
+      "schedule": "0 * * * *"
     }
   ]
 }
