@@ -30,6 +30,7 @@ export function TaskBoard({ tasks, isLoading }: TaskBoardProps) {
   const grouped = React.useMemo(() => {
     const map: Record<string, Task[]> = { TODO: [], IN_PROGRESS: [], DONE: [] }
     for (const task of tasks) {
+      if (task.status === 'CANCELLED') continue
       if (map[task.status]) {
         map[task.status].push(task)
       }
