@@ -1,4 +1,5 @@
 import { startOfDay, startOfWeek, isMonday } from 'date-fns'
+import { Prisma, GoalType, GoalStatus } from '@prisma/client'
 import { prisma } from '../../config/database'
 import { AppError } from '../../utils/errors'
 import { createNotification } from '../notifications/notifications.service'
@@ -50,9 +51,9 @@ export async function listGoals(
   userId: string,
   query: { type?: string; status?: string }
 ) {
-  const where: any = { userId }
-  if (query.type) where.type = query.type
-  if (query.status) where.status = query.status
+  const where: Prisma.GoalWhereInput = { userId }
+  if (query.type) where.type = query.type as GoalType
+  if (query.status) where.status = query.status as GoalStatus
 
   return prisma.goal.findMany({
     where,
@@ -134,7 +135,7 @@ export async function createGoal(
     data: {
       title: data.title,
       description: data.description,
-      type: data.type as any,
+      type: data.type as GoalType,
       startDate: data.startDate,
       targetDate: data.targetDate ?? null,
       isRecurring: data.isRecurring ?? false,
@@ -183,7 +184,7 @@ export async function updateGoal(
     data: {
       ...(data.title !== undefined && { title: data.title }),
       ...(data.description !== undefined && { description: data.description }),
-      ...(data.status !== undefined && { status: data.status as any }),
+      ...(data.status !== undefined && { status: data.status as GoalStatus }),
       ...(data.habitIcon !== undefined && { habitIcon: data.habitIcon }),
     },
     select: GOAL_SELECT,
