@@ -1,6 +1,5 @@
 import { prisma } from '../../config/database'
 import { AppError } from '../../utils/errors'
-import { startOfDay, endOfDay } from 'date-fns'
 import { fromZonedTime, format } from 'date-fns-tz'
 import { DoseStatus } from '@prisma/client'
 
@@ -66,8 +65,8 @@ export async function getTodayDoses(userId: string) {
     where: {
       userId,
       scheduledAt: {
-        gte: startOfDay(new Date()),
-        lte: endOfDay(new Date()),
+        gte: new Date(new Date().setUTCHours(0, 0, 0, 0)),
+        lte: new Date(new Date().setUTCHours(23, 59, 59, 999)),
       },
     },
     select: DOSE_LOG_SELECT,

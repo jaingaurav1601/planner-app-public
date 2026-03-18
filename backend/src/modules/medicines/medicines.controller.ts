@@ -2,7 +2,6 @@ import { Request, Response } from 'express'
 import { AuthenticatedRequest } from '../../middleware/auth.middleware'
 import { successResponse } from '../../utils/apiResponse'
 import { DoseStatus } from '@prisma/client'
-import { historyQuerySchema } from './medicines.schema'
 import {
   getMedicines,
   createMedicine,
@@ -52,8 +51,7 @@ export async function logDoseHandler(req: Request, res: Response): Promise<void>
 
 export async function history(req: Request, res: Response): Promise<void> {
   const userId = (req as AuthenticatedRequest).user.id
-  const parsed = historyQuerySchema.safeParse(req.query)
-  const days = parsed.success ? parsed.data.days : 30
+  const days = req.query.days as number | undefined
   const logs = await getMedicineHistory(req.params['id'] as string, userId, days)
   res.json(successResponse({ logs }))
 }

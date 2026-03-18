@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { asyncHandler } from '../../utils/asyncHandler'
 import { authMiddleware } from '../../middleware/auth.middleware'
 import { validate } from '../../middleware/validate.middleware'
-import { createMedicineSchema, updateMedicineSchema, logDoseSchema } from './medicines.schema'
+import { createMedicineSchema, updateMedicineSchema, logDoseSchema, historyQuerySchema } from './medicines.schema'
 import { list, create, update, remove, todayDoses, logDoseHandler, history } from './medicines.controller'
 
 const router = Router()
@@ -16,6 +16,6 @@ router.get('/', asyncHandler(list))
 router.post('/', validate(createMedicineSchema), asyncHandler(create))
 router.patch('/:id', validate(updateMedicineSchema), asyncHandler(update))
 router.delete('/:id', asyncHandler(remove))
-router.get('/:id/history', asyncHandler(history))
+router.get('/:id/history', validate(historyQuerySchema, 'query'), asyncHandler(history))
 
 export default router
