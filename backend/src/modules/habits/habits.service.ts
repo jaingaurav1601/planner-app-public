@@ -2,6 +2,13 @@ import { startOfDay } from 'date-fns'
 import { prisma } from '../../config/database'
 import { MS_PER_DAY } from '../../constants/time'
 
+/**
+ * Calculates the current consecutive streak for a habit goal.
+ * Uses MS_PER_DAY to compare log dates sequentially from today backwards.
+ * Stops counting when a day is missed or a log is marked missed=true.
+ * @param goalId - The recurring goal's ID
+ * @returns Current habit streak length (0 if no logs or streak broken)
+ */
 export async function getHabitStreak(goalId: string): Promise<number> {
   const logs = await prisma.habitLog.findMany({
     where: { goalId },
@@ -22,6 +29,11 @@ export async function getHabitStreak(goalId: string): Promise<number> {
   return streak
 }
 
+/**
+ * Returns today's habit tasks for the user, each enriched with the goal's icon and streak.
+ * @param userId - The authenticated user's ID
+ * @returns Array of today's habit tasks with goalId, habitIcon, and currentStreak
+ */
 export async function getTodayHabits(userId: string) {
   const todayMidnight = startOfDay(new Date())
 

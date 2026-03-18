@@ -5,8 +5,10 @@ import { createNotification } from '../notifications/notifications.service'
 import { STREAK_HISTORY_DAYS, MONDAY } from '../../constants/time'
 
 /**
- * Pure function — calculates current streak length from a list of active dates.
- * Dates should be start-of-day UTC. The streak must include today or yesterday.
+ * Pure function — calculates current streak length from a list of task-completion dates.
+ * Dates must be start-of-day UTC. The streak must include today or yesterday to be "current".
+ * @param dates - Array of completion dates (order does not matter)
+ * @returns Current consecutive-day streak length, or 0 if broken or empty
  */
 export function calculateStreakFromLogs(dates: Date[]): number {
   if (dates.length === 0) return 0
@@ -35,8 +37,10 @@ export function calculateStreakFromLogs(dates: Date[]): number {
 }
 
 /**
- * Called after a task is marked complete.
- * Returns true if this was the first completion of the day (streak day incremented).
+ * Records today as a task-completion day and updates the user's streak counter.
+ * @param userId - The authenticated user's ID
+ * @param completedAt - Date of task completion (typically new Date())
+ * @returns true if the streak day was incremented (first completion today), false if already counted today
  */
 export async function handleTaskCompletion(userId: string, completedAt: Date): Promise<boolean> {
   const today = startOfDay(completedAt)
@@ -85,12 +89,25 @@ export async function handleTaskCompletion(userId: string, completedAt: Date): P
   return true
 }
 
+/**
+ * Returns the user's current streak record.
+ * @param userId - The authenticated user's ID
+ * @returns The Streak record
+ * @throws AppError 404 if no streak exists for the user
+ */
 export async function getStreak(userId: string) {
   const streak = await prisma.streak.findUnique({ where: { userId } })
   if (!streak) throw new AppError('Streak not found', 404)
   return streak
 }
 
+/**
+ * Consumes one streak freeze to protect the user's streak from breaking today.
+ * Streak freezes are awarded at milestones.
+ * @param userId - The authenticated user's ID
+ * @throws AppError 400 if no freezes are available
+ * @returns The updated Streak record
+ */
 export async function applyStreakFreeze(userId: string) {
   const streak = await prisma.streak.findUnique({ where: { userId } })
   if (!streak) throw new AppError('Streak not found', 404)
@@ -107,8 +124,10 @@ export async function applyStreakFreeze(userId: string) {
 }
 
 /**
- * Nightly job helper: resets or freezes users whose streak is at risk.
- * Called by the cron job.
+ * Nightly cron job — for users who did not complete a task yesterday:
+ * if a streak freeze is available, consumes it and sends STREAK_AT_RISK notification;
+ * otherwise resets currentStreak to 0 and sends STREAK_BROKEN notification.
+ * Checks up to STREAK_HISTORY_DAYS recent completion logs per user.
  */
 export async function processNightlyStreaks(): Promise<void> {
   const today = startOfDay(new Date())
@@ -154,6 +173,12 @@ export async function processNightlyStreaks(): Promise<void> {
   }
 }
 
+/**
+ * Daily cron job — generates one habit task per active recurring goal.
+ * WEEKLY goals only generate on Mondays (MONDAY constant).
+ * Idempotent: skips if a task already exists for today.
+ * Also upserts a HabitLog with missed=true (flipped to false when the task is completed).
+ */
 export async function generateHabitTasks(): Promise<void> {
   const now = new Date()
   const todayMidnight = startOfDay(now)
@@ -197,6 +222,10 @@ export async function generateHabitTasks(): Promise<void> {
   }
 }
 
+/**
+ * Cleanup cron job — deletes all past uncompleted (TODO) habit tasks with a scheduledAt before today.
+ * Prevents stale tasks from accumulating in the dashboard.
+ */
 export async function cleanupOldHabitTasks(): Promise<void> {
   const todayMidnight = startOfDay(new Date())
   await prisma.task.deleteMany({
