@@ -697,7 +697,8 @@ export async function handleTaskCompletion(...)
 /**
  * Returns the user's current streak record.
  * @param userId - The authenticated user's ID
- * @returns The Streak record, or null if none exists
+ * @returns The Streak record
+ * @throws AppError 404 if no streak exists for the user
  */
 export async function getStreak(...)
 
@@ -781,9 +782,9 @@ Read each file in full before editing. Add JSDoc before each exported function.
 **analytics.service.ts** — 6 functions:
 ```ts
 /**
- * Returns a high-level productivity summary: total tasks, completed tasks,
- * completion rate, and current streak.
+ * Returns a high-level productivity summary for the user.
  * @param userId - The authenticated user's ID
+ * @returns Object with totalTasks, completedTasks, currentStreak, longestStreak, activeGoals, totalTasksDone
  */
 export async function getSummary(...)
 
@@ -799,19 +800,20 @@ export async function getCompletionRate(...)
 
 /**
  * Returns streak history as a time series: one entry per day in the last N days,
- * indicating whether the user completed at least one task.
+ * indicating whether the user had any task activity.
  * @param userId - The authenticated user's ID
  * @param days - Number of days to look back
- * @returns Array of { date, completed: boolean } objects
+ * @returns Object with `data` array of { date, taskCount, hadActivity } objects
  */
 export async function getStreakHistory(...)
 
 /**
- * Returns completion stats for each active goal.
+ * Returns completion stats for goals created in a date range.
  * @param userId - The authenticated user's ID
+ * @param type - Optional goal type filter (DAILY | WEEKLY)
  * @param startDate - Start of the date range
  * @param endDate - End of the date range
- * @returns Array of goals with their linked task completion rates
+ * @returns Object with `data` array containing period label, total goals, and completed count
  */
 export async function getGoalCompletion(...)
 
@@ -825,11 +827,12 @@ export async function getGoalCompletion(...)
 export async function getProductivityByCategory(...)
 
 /**
- * Returns habit completion analytics: streak per habit and daily completion history.
+ * Returns habit analytics for a specific goal: current streak and daily log history.
  * @param userId - The authenticated user's ID
- * @param startDate - Start of the date range
- * @param endDate - End of the date range
- * @returns Array of habit goals with streak and daily log history
+ * @param goalId - The habit goal to retrieve analytics for
+ * @param from - Start of the date range
+ * @param to - End of the date range
+ * @returns Object with `currentStreak` (number) and `logs` array of { date, missed } entries
  */
 export async function getHabitAnalytics(...)
 ```
@@ -841,7 +844,8 @@ export async function getHabitAnalytics(...)
  * @param userId - The recipient user's ID
  * @param type - Notification type (TASK_REMINDER | STREAK_AT_RISK | GOAL_COMPLETED | STREAK_BROKEN | SYSTEM)
  * @param title - Short notification title
- * @param message - Full notification message
+ * @param body - Full notification body text
+ * @param taskId - Optional task ID to associate with the notification
  * @returns The created Notification record
  */
 export async function createNotification(...)
