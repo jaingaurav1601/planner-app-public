@@ -727,7 +727,7 @@ export async function processNightlyStreaks(...)
 export async function generateHabitTasks(...)
 
 /**
- * Cleanup cron job — deletes uncompleted habit tasks older than 7 days.
+ * Cleanup cron job — deletes all past uncompleted (TODO) habit tasks with a scheduledAt before today.
  * Prevents stale tasks from accumulating in the dashboard.
  */
 export async function cleanupOldHabitTasks(...)
@@ -847,10 +847,10 @@ export async function getHabitAnalytics(...)
 export async function createNotification(...)
 
 /**
- * Returns unread (or all) notifications for a user, newest first.
+ * Returns notifications for a user, newest first.
  * @param userId - The authenticated user's ID
- * @param unreadOnly - If true, returns only unread notifications
- * @returns Array of Notification records
+ * @param filters - Optional filter object. Pass `{ read: false }` for unread only, `{ read: true }` for read only, or omit for all.
+ * @returns Object with `notifications` array and `unreadCount`
  */
 export async function getNotifications(...)
 
@@ -884,7 +884,7 @@ export async function deleteNotification(...)
  * Returns reminders for a user, optionally filtered by task.
  * @param userId - The authenticated user's ID
  * @param taskId - Optional task ID to filter by
- * @returns Array of Reminder records with task title
+ * @returns Array of Reminder records
  */
 export async function getReminders(...)
 
@@ -907,8 +907,8 @@ export async function createReminder(...)
 export async function deleteReminder(...)
 
 /**
- * Cron job — finds reminders due in the last minute and sends REMINDER notifications.
- * Deletes each reminder after notifying so it does not trigger again.
+ * Cron job — finds reminders due in the last minute and sends TASK_REMINDER notifications.
+ * Marks each reminder as sent (sent=true, sentAt=now) after notifying so it does not trigger again.
  */
 export async function processDueReminders(...)
 ```
