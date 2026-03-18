@@ -372,9 +372,22 @@ In `backend/src/modules/goals/goals.service.ts`, add a new import:
 import { GoalType, GoalStatus } from '@prisma/client'
 ```
 
-- [ ] **Step 2: Replace `as any` casts**
+- [ ] **Step 2: Add Prisma import and replace all `as any` / `any` type casts**
 
-There are 2 occurrences. Read the file to find exact lines, then:
+There are 3 occurrences. Read the file to find exact lines, then:
+
+Also add `Prisma` to the import so the `where` object can be typed:
+```ts
+import { Prisma, GoalType, GoalStatus } from '@prisma/client'
+```
+
+In `listGoals` (around line 53):
+```ts
+// Before:
+const where: any = { userId }
+// After:
+const where: Prisma.GoalWhereInput = { userId }
+```
 
 In `createGoal` (around line 137):
 ```ts
@@ -554,7 +567,7 @@ export async function checkAndCompleteGoal(...)
 /**
  * Lists all goals for a user, with optional type and status filters.
  * @param userId - The authenticated user's ID
- * @param query - Filter options: type (DAILY|WEEKLY|MONTHLY|CUSTOM), status
+ * @param query - Filter options: type (DAILY|WEEKLY), status
  * @returns Array of goals ordered by creation date descending
  */
 export async function listGoals(...)
@@ -674,12 +687,10 @@ Read the file first. Then add JSDoc before each exported function:
 export function calculateStreakFromLogs(...)
 
 /**
- * Records today as a task-completion day and updates the user's streak.
- * Sends a milestone notification if the streak reaches 7, 30, or 100 days.
- * Sends a streak-broken notification if a previous streak was active.
+ * Records today as a task-completion day and updates the user's streak counter.
  * @param userId - The authenticated user's ID
  * @param completedAt - Date of task completion (typically new Date())
- * @returns true if the streak was updated (new day added), false if already recorded today
+ * @returns true if the streak day was incremented (first completion today), false if already counted today
  */
 export async function handleTaskCompletion(...)
 
@@ -700,9 +711,10 @@ export async function getStreak(...)
 export async function applyStreakFreeze(...)
 
 /**
- * Nightly cron job — marks streaks as broken for users who did not complete a task yesterday.
+ * Nightly cron job — for users who did not complete a task yesterday:
+ * if a streak freeze is available, consumes it and sends STREAK_AT_RISK notification;
+ * otherwise resets currentStreak to 0 and sends STREAK_BROKEN notification.
  * Checks up to STREAK_HISTORY_DAYS recent completion logs per user.
- * Sends a streak-broken notification and resets currentStreak to 0.
  */
 export async function processNightlyStreaks(...)
 
@@ -827,7 +839,7 @@ export async function getHabitAnalytics(...)
 /**
  * Creates a notification for the user.
  * @param userId - The recipient user's ID
- * @param type - Notification type (GOAL_COMPLETED | STREAK_MILESTONE | STREAK_BROKEN | REMINDER)
+ * @param type - Notification type (TASK_REMINDER | STREAK_AT_RISK | GOAL_COMPLETED | STREAK_BROKEN | SYSTEM)
  * @param title - Short notification title
  * @param message - Full notification message
  * @returns The created Notification record
