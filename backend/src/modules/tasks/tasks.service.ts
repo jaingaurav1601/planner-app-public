@@ -1,7 +1,7 @@
 import { startOfDay, endOfDay } from 'date-fns'
 import { prisma } from '../../config/database'
 import { AppError } from '../../utils/errors'
-import { Prisma } from '@prisma/client'
+import { Prisma, TaskStatus, Priority } from '@prisma/client'
 import { handleTaskCompletion } from '../streaks/streaks.service'
 import { checkGoalsForTask } from '../goals/goals.service'
 
@@ -37,8 +37,8 @@ export async function getTasks(
 
   const where: Prisma.TaskWhereInput = { userId }
 
-  if (status) where.status = status as any
-  if (priority) where.priority = priority as any
+  if (status) where.status = status as TaskStatus
+  if (priority) where.priority = priority as Priority
   if (categoryId) where.categoryId = categoryId
   if (date) {
     where.scheduledAt = {
@@ -96,7 +96,7 @@ export async function createTask(
     data: {
       title: data.title,
       description: data.description,
-      priority: (data.priority as any) ?? 'MEDIUM',
+      priority: (data.priority as Priority) ?? Priority.MEDIUM,
       categoryId: data.categoryId,
       scheduledAt: data.scheduledAt,
       dueDate: data.dueDate,
@@ -127,8 +127,8 @@ export async function updateTask(
     data: {
       ...(data.title !== undefined && { title: data.title }),
       ...(data.description !== undefined && { description: data.description }),
-      ...(data.priority !== undefined && { priority: data.priority as any }),
-      ...(data.status !== undefined && { status: data.status as any }),
+      ...(data.priority !== undefined && { priority: data.priority as Priority }),
+      ...(data.status !== undefined && { status: data.status as TaskStatus }),
       ...(data.categoryId !== undefined && { categoryId: data.categoryId }),
       ...(data.scheduledAt !== undefined && { scheduledAt: data.scheduledAt }),
       ...(data.dueDate !== undefined && { dueDate: data.dueDate }),
