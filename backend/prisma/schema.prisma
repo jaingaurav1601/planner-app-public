@@ -246,5 +246,5 @@ model DoseLog {
 
   @@unique([medicineId, scheduledAt])
   @@index([userId, scheduledAt])
-  @@index([emailSent, scheduledAt])
+  @@index([userId, emailSent, scheduledAt])
 }
