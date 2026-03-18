@@ -1,23 +1,30 @@
 import { Resend } from 'resend'
 import { prisma } from '../config/database'
 import { logger } from '../utils/logger'
-import { startOfDay, endOfDay } from 'date-fns'
 import { env } from '../config/env'
 
 const resend = new Resend(env.RESEND_API_KEY)
 const FROM = env.RESEND_FROM_EMAIL
 const DAILY_EMAIL_CAP = 3
 
+/** Escapes HTML special chars to prevent injection in email content. */
+function esc(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
 /**
  * Returns the count of emails sent to a user today (UTC day boundary).
  * Counts Notification records with emailSent=true — covers all email types (task + medicine).
  */
-async function getEmailsSentToday(userId: string): Promise<number> {
+export async function getEmailsSentToday(userId: string): Promise<number> {
+  const now = new Date()
+  const startUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
+  const endUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999))
   return prisma.notification.count({
     where: {
       userId,
       emailSent: true,
-      createdAt: { gte: startOfDay(new Date()), lte: endOfDay(new Date()) },
+      createdAt: { gte: startUTC, lte: endUTC },
     },
   })
 }
@@ -49,13 +56,13 @@ export async function sendReminderEmail(
   const { error } = await resend.emails.send({
     from: FROM,
     to,
-    subject: `⏰ Reminder: ${taskTitle}`,
+    subject: `⏰ Reminder: ${esc(taskTitle)}`,
     html: `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #6366f1;">⏰ Task Reminder</h2>
         <p>This is a reminder for your task:</p>
         <div style="background: #f3f4f6; padding: 16px; border-radius: 8px; margin: 16px 0;">
-          <strong style="font-size: 18px;">${taskTitle}</strong>
+          <strong style="font-size: 18px;">${esc(taskTitle)}</strong>
         </div>
         <p style="color: #6b7280;">Scheduled for: <strong>${formattedTime}</strong></p>
         <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;">
@@ -86,7 +93,7 @@ export async function sendMedicineReminderEmail(
   if ((await getEmailsSentToday(userId)) >= DAILY_EMAIL_CAP) return false
 
   const lines = medicines
-    .map((m) => `<li><strong>${m.name}</strong>${m.dosage ? ` — ${m.dosage}` : ''}</li>`)
+    .map((m) => `<li><strong>${esc(m.name)}</strong>${m.dosage ? ` — ${esc(m.dosage)}` : ''}</li>`)
     .join('')
 
   const { error } = await resend.emails.send({
