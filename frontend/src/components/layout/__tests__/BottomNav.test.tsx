@@ -16,12 +16,13 @@ jest.mock('next/link', () => {
 import { BottomNav } from '../BottomNav'
 
 describe('BottomNav', () => {
-  it('renders all 5 nav tabs', () => {
+  it('renders all 6 nav tabs', () => {
     render(<BottomNav />)
     expect(screen.getByLabelText('Dashboard')).toBeInTheDocument()
     expect(screen.getByLabelText('Tasks')).toBeInTheDocument()
     expect(screen.getByLabelText('Goals')).toBeInTheDocument()
     expect(screen.getByLabelText('Analytics')).toBeInTheDocument()
+    expect(screen.getByLabelText('Medicines')).toBeInTheDocument()
     expect(screen.getByLabelText('Settings')).toBeInTheDocument()
   })
 

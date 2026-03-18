@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, CheckSquare, Target, BarChart3, Settings } from 'lucide-react'
+import { LayoutDashboard, CheckSquare, Target, BarChart3, Settings, Pill } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const navItems = [
@@ -9,6 +9,7 @@ const navItems = [
   { href: '/tasks', label: 'Tasks', icon: CheckSquare },
   { href: '/goals', label: 'Goals', icon: Target },
   { href: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { href: '/medicines', label: 'Medicines', icon: Pill },
   { href: '/settings', label: 'Settings', icon: Settings },
 ]
 
