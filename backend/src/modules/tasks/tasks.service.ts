@@ -88,6 +88,7 @@ export async function getTodayTasks(userId: string) {
  * @param id - Task ID
  * @param userId - The authenticated user's ID
  * @throws AppError 404 if not found
+ * @returns The task record
  */
 export async function getTaskById(id: string, userId: string) {
   const task = await prisma.task.findFirst({
