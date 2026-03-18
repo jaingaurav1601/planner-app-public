@@ -23,7 +23,7 @@
     },
     {
       "path": "/api/cron/medicines/notify",
-      "schedule": "0 * * * *"
+      "schedule": "30 7 * * *"
     }
   ]
 }
