@@ -13,6 +13,8 @@ export async function resetDb() {
   await testPrisma.reminder.deleteMany()
   await testPrisma.goalTask.deleteMany()
   await testPrisma.taskCompletionLog.deleteMany()
+  await testPrisma.doseLog.deleteMany()
+  await testPrisma.medicine.deleteMany()
   await testPrisma.refreshToken.deleteMany()
   await testPrisma.streak.deleteMany()
   await testPrisma.task.deleteMany()

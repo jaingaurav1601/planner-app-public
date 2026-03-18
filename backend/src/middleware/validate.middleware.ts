@@ -9,7 +9,7 @@ export function validate(schema: ZodSchema, target: 'body' | 'query' = 'body') {
       throw new AppError('Validation failed', 400, result.error.issues)
     }
     if (target === 'query') {
-      req.query = result.data as typeof req.query
+      Object.assign(req.query, result.data)
     } else {
       req.body = result.data
     }
