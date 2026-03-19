@@ -150,6 +150,7 @@ describe('GET /api/gamification/weekly-comparison', () => {
     expect(res.body.data).toHaveProperty('currentStreak')
     expect(typeof res.body.data.thisWeek.xp).toBe('number')
     expect(typeof res.body.data.thisWeek.perfectDays).toBe('number')
+    expect(res.body.data).toHaveProperty('xpDeltaPct')
   })
 
   it('returns 401 without auth', async () => {

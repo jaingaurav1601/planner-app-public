@@ -47,7 +47,7 @@ export async function awardXP(
 }> {
   // Record XP log
   await prisma.xPLog.create({
-    data: { userId, track, amount, reason, metadata: metadata as Prisma.InputJsonValue ?? undefined },
+    data: { userId, track, amount, reason, metadata: metadata ? (metadata as Prisma.InputJsonValue) : undefined },
   })
 
   // Lazy-init UserLevel
@@ -135,18 +135,18 @@ export async function checkAchievements(userId: string): Promise<{ key: string; 
       select: { id: true },
     })
     if (fitnessGoals.length === 0) return false
-    for (const monday of mondays) {
-      const logsOnMonday = await prisma.habitLog.count({
-        where: {
-          userId,
-          goalId: { in: fitnessGoals.map(g => g.id) },
-          date: monday,
-          missed: false,
-        },
-      })
-      if (logsOnMonday === 0) return false
-    }
-    return true
+    const goalIds = fitnessGoals.map(g => g.id)
+    const logs = await prisma.habitLog.findMany({
+      where: {
+        userId,
+        goalId: { in: goalIds },
+        date: { in: mondays },
+        missed: false,
+      },
+      select: { date: true },
+    })
+    const coveredDates = new Set(logs.map(l => new Date(l.date).toISOString().split('T')[0]))
+    return mondays.every(m => coveredDates.has(m.toISOString().split('T')[0]))
   })()
 
   const hasMonthOfSteel = await (async () => {
