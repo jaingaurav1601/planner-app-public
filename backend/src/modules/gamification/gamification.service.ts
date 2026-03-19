@@ -130,12 +130,12 @@ export async function checkAchievements(userId: string): Promise<{ key: string; 
       const weekStart = startOfWeek(subWeeks(now, w), { weekStartsOn: 1 })
       mondays.push(weekStart)
     }
+    const fitnessGoals = await prisma.goal.findMany({
+      where: { userId, track: 'FITNESS', isRecurring: true },
+      select: { id: true },
+    })
+    if (fitnessGoals.length === 0) return false
     for (const monday of mondays) {
-      const fitnessGoals = await prisma.goal.findMany({
-        where: { userId, track: 'FITNESS', isRecurring: true },
-        select: { id: true },
-      })
-      if (fitnessGoals.length === 0) return false
       const logsOnMonday = await prisma.habitLog.count({
         where: {
           userId,

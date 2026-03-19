@@ -105,9 +105,8 @@ describe('checkAchievements — level-based', () => {
 })
 
 describe('GET /api/gamification/profile', () => {
-  beforeAll(async () => {
-    // Seed achievements so the profile endpoint can return all 18.
-    // resetDb() truncates the Achievement table; re-seed here to keep tests self-contained.
+  beforeEach(async () => {
+    // Seed achievements before every test so the profile endpoint can return all 18.
     const ACHIEVEMENT_KEYS = [
       'first_blood','iron_will','never_skip_monday','century_lifts','month_of_steel','fitness_god',
       'getting_started','century_club','perfect_week','weekly_crusher','unstoppable','productivity_god',
