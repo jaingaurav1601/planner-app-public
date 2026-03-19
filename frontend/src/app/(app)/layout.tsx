@@ -2,6 +2,7 @@ import { Sidebar } from '@/components/layout/Sidebar'
 import { TopNav } from '@/components/layout/TopNav'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { AuthGuard } from '@/components/auth/AuthGuard'
+import { PageTransition } from '@/components/layout/PageTransition'
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -11,7 +12,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="flex-1 flex flex-col">
           <TopNav />
           <main className="flex-1 p-6 pb-20 md:pb-6 overflow-auto bg-[#0a0f1e]">
-            {children}
+            <PageTransition>{children}</PageTransition>
           </main>
         </div>
       </div>
