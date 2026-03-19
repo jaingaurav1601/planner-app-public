@@ -55,10 +55,8 @@ export async function checkAndCompleteGoal(goalId: string, userId: string) {
         'Goal completed!',
         `You've completed your goal: ${goal.title}`
       )
-      // Only award WEEKLY_GOAL XP for non-recurring goals (spec §XP Earning Rules)
-      if (!goal.isRecurring) {
-        await awardXP(userId, 'PRODUCTIVITY', 75, 'WEEKLY_GOAL', { goalId, goalTitle: goal.title })
-      }
+      // Award WEEKLY_GOAL XP — recurring goals already excluded by early return above
+      await awardXP(userId, 'PRODUCTIVITY', 75, 'WEEKLY_GOAL', { goalId, goalTitle: goal.title })
     }
   }
 }

@@ -206,6 +206,21 @@ describe('POST /api/goals/:id/tasks and progress', () => {
     expect(xpLog?.amount).toBe(75)
     expect(xpLog?.track).toBe('PRODUCTIVITY')
   })
+
+  it('does not award WEEKLY_GOAL XP for recurring goals', async () => {
+    const goalRes = await api.post('/api/goals')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Daily workout', type: 'DAILY', isRecurring: true, startDate: new Date().toISOString() })
+    const goalId = goalRes.body.data.goal.id
+
+    const taskRes = await api.post('/api/tasks').set('Authorization', `Bearer ${token}`).send({ title: 'Workout' })
+    const taskId = taskRes.body.data.task.id
+    await api.post(`/api/goals/${goalId}/tasks`).set('Authorization', `Bearer ${token}`).send({ taskId })
+    await api.patch(`/api/tasks/${taskId}/complete`).set('Authorization', `Bearer ${token}`)
+
+    const xpLog = await testPrisma.xPLog.findFirst({ where: { userId, reason: 'WEEKLY_GOAL' } })
+    expect(xpLog).toBeNull()
+  })
 })
 
 describe('DELETE /api/goals/:id/tasks/:taskId', () => {
