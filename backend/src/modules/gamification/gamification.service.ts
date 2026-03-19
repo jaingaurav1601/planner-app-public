@@ -19,10 +19,10 @@ export function classFromLevel(level: number): string {
   return LEVEL_CLASSES[level - 1] ?? 'Peasant'
 }
 
-export function xpToNextLevel(totalXP: number): { current: number; next: number; level: number } {
+export function xpToNextLevel(totalXP: number): { current: number; next: number | null; level: number } {
   const level = levelFromXP(totalXP)
   const current = LEVEL_THRESHOLDS[level - 1]
-  const next = LEVEL_THRESHOLDS[level] ?? LEVEL_THRESHOLDS[LEVEL_THRESHOLDS.length - 1]
+  const next = LEVEL_THRESHOLDS[level] ?? null
   return { current, next, level }
 }
 
@@ -50,17 +50,22 @@ export async function awardXP(
     data: { userId, track, amount, reason, metadata: metadata ? (metadata as Prisma.InputJsonValue) : undefined },
   })
 
-  // Lazy-init UserLevel
+  // Lazy-init and atomically increment UserLevel
   const existing = await prisma.userLevel.findUnique({ where: { userId_track: { userId, track } } })
   const prevLevel = existing?.level ?? 1
-  const prevXP = existing?.totalXP ?? 0
-  const newXP = prevXP + amount
+
+  const updated = await prisma.userLevel.upsert({
+    where: { userId_track: { userId, track } },
+    create: { userId, track, totalXP: amount, level: levelFromXP(amount) },
+    update: { totalXP: { increment: amount } },
+  })
+
+  const newXP = updated.totalXP
   const newLevel = levelFromXP(newXP)
 
-  await prisma.userLevel.upsert({
+  await prisma.userLevel.update({
     where: { userId_track: { userId, track } },
-    create: { userId, track, totalXP: newXP, level: newLevel },
-    update: { totalXP: newXP, level: newLevel },
+    data: { level: newLevel },
   })
 
   const leveledUp = newLevel > prevLevel
@@ -108,15 +113,14 @@ export async function checkAchievements(userId: string): Promise<{ key: string; 
 
   const hasPerfectWeek = (() => {
     if (perfectDayLogs.length < 7) return false
-    for (let i = 0; i <= perfectDayLogs.length - 7; i++) {
+    const uniqueDates = [...new Set(perfectDayLogs.map(l => new Date(l.createdAt).toISOString().split('T')[0]))].sort()
+    for (let i = 0; i <= uniqueDates.length - 7; i++) {
       let consecutive = true
       for (let j = 1; j < 7; j++) {
-        const diff = Math.round(
-          (new Date(perfectDayLogs[i + j].createdAt).getTime() -
-            new Date(perfectDayLogs[i + j - 1].createdAt).getTime()) /
-            86400000
-        )
-        if (diff !== 1) { consecutive = false; break }
+        const a = new Date(uniqueDates[i + j - 1])
+        const b = new Date(uniqueDates[i + j])
+        const diffDays = Math.round((b.getTime() - a.getTime()) / 86400000)
+        if (diffDays !== 1) { consecutive = false; break }
       }
       if (consecutive) return true
     }
@@ -182,13 +186,21 @@ export async function checkAchievements(userId: string): Promise<{ key: string; 
     the_one: fitnessLevel >= 8 && productivityLevel >= 8,
   }
 
-  const newAchievements: { key: string; name: string }[] = []
-  for (const [key, met] of Object.entries(conditions)) {
-    if (met && !earnedKeys.has(key)) {
-      await prisma.userAchievement.create({ data: { userId, achievementKey: key } })
-      newAchievements.push({ key, name: achievementNames.get(key) ?? key })
-    }
+  const toAward = Object.entries(conditions)
+    .filter(([key, met]) => met && !earnedKeys.has(key))
+    .map(([key]) => key)
+
+  if (toAward.length > 0) {
+    await prisma.userAchievement.createMany({
+      data: toAward.map(key => ({ userId, achievementKey: key })),
+      skipDuplicates: true,
+    })
   }
+
+  const newAchievements: { key: string; name: string }[] = toAward.map(key => ({
+    key,
+    name: achievementNames.get(key) ?? key,
+  }))
   return newAchievements
 }
 
