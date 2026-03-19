@@ -152,11 +152,10 @@ describe('generateHabitTasks (cron phase 2)', () => {
     const tasks = await prisma.task.findMany({ where: { userId, isHabitTask: true } })
     const logs = await prisma.habitLog.findMany({ where: { userId } })
 
-    // DAILY goal always creates task; WEEKLY only on Monday
-    const isMonday = new Date().getDay() === 1
-    const expectedCount = isMonday ? 2 : 1
-    expect(tasks.length).toBe(expectedCount)
-    expect(logs.length).toBe(expectedCount)
+    // Both DAILY and WEEKLY goals now get an immediate task on creation
+    // (WEEKLY no longer waits for Monday), so expect 2 tasks/logs total
+    expect(tasks.length).toBe(2)
+    expect(logs.length).toBe(2)
     expect(logs.every((l) => l.missed === true)).toBe(true)
   })
 

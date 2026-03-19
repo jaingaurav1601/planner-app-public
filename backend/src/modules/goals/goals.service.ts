@@ -1,4 +1,4 @@
-import { startOfDay, startOfWeek, isMonday } from 'date-fns'
+import { startOfDay, startOfWeek } from 'date-fns'
 import { Prisma, GoalType, GoalStatus } from '@prisma/client'
 import { prisma } from '../../config/database'
 import { AppError } from '../../utils/errors'
@@ -187,26 +187,38 @@ export async function createGoal(
     select: GOAL_SELECT,
   })
 
-  // For recurring goals: immediately generate today's habit task so it
-  // appears on the dashboard right away. Cron handles subsequent days.
+  // For recurring goals: immediately generate the habit task so it
+  // appears on the dashboard right away. Cron handles subsequent periods.
   if (goal.isRecurring) {
-    const shouldCreate = goal.type === 'DAILY' || (goal.type === 'WEEKLY' && isMonday(new Date()))
-    if (shouldCreate) {
-      const todayMidnight = startOfDay(new Date())
+    const now = new Date()
+    // DAILY → schedule for today; WEEKLY → schedule for start of current week (Monday)
+    const scheduledAt =
+      goal.type === 'WEEKLY'
+        ? startOfWeek(now, { weekStartsOn: 1 })
+        : startOfDay(now)
+
+    // Check a task for this period doesn't already exist
+    const existing = await prisma.goalTask.findFirst({
+      where: {
+        goalId: goal.id,
+        task: { scheduledAt, isHabitTask: true },
+      },
+    })
+    if (!existing) {
       const task = await prisma.task.create({
         data: {
           title: goal.title,
           userId,
           isHabitTask: true,
-          scheduledAt: todayMidnight,
+          scheduledAt,
           status: 'TODO',
         },
       })
       await prisma.goalTask.create({ data: { taskId: task.id, goalId: goal.id } })
       await prisma.habitLog.upsert({
-        where: { goalId_date: { goalId: goal.id, date: todayMidnight } },
+        where: { goalId_date: { goalId: goal.id, date: scheduledAt } },
         update: {},
-        create: { goalId: goal.id, userId, date: todayMidnight, missed: true },
+        create: { goalId: goal.id, userId, date: scheduledAt, missed: true },
       })
     }
   }
