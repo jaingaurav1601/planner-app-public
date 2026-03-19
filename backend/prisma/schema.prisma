@@ -49,6 +49,23 @@ enum DoseStatus {
   SKIPPED
 }
 
+enum XPTrack {
+  FITNESS
+  PRODUCTIVITY
+}
+
+enum XPReason {
+  HABIT_COMPLETE
+  STREAK_MILESTONE
+  PERFECT_DAY
+  WEEKLY_GOAL
+}
+
+enum GoalTrack {
+  FITNESS
+  PRODUCTIVITY
+}
+
 model User {
   id                 String   @id @default(cuid())
   email              String   @unique
@@ -70,6 +87,9 @@ model User {
   habitLogs          HabitLog[]
   medicines          Medicine[]
   doseLogs           DoseLog[]
+  xpLogs             XPLog[]
+  userLevels         UserLevel[]
+  userAchievements   UserAchievement[]
 }
 
 model RefreshToken {
@@ -135,6 +155,7 @@ model Goal {
   isRecurring Boolean    @default(false)
   habitIcon   String?
   habitLogs   HabitLog[]
+  track       GoalTrack  @default(PRODUCTIVITY)
 
   @@index([userId, type, status])
 }
@@ -247,4 +268,52 @@ model DoseLog {
   @@unique([medicineId, scheduledAt])
   @@index([userId, scheduledAt])
   @@index([userId, emailSent, scheduledAt])
+}
+
+model XPLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track     XPTrack
+  amount    Int
+  reason    XPReason
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([userId, track, createdAt])
+}
+
+model UserLevel {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track     XPTrack
+  totalXP   Int      @default(0)
+  level     Int      @default(1)
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, track])
+}
+
+model Achievement {
+  id          String  @id @default(cuid())
+  key         String  @unique
+  name        String
+  description String
+  icon        String
+  track       String  @default("ANY")
+
+  userAchievements UserAchievement[]
+}
+
+model UserAchievement {
+  id             String      @id @default(cuid())
+  userId         String
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementKey String
+  achievement    Achievement @relation(fields: [achievementKey], references: [key])
+  earnedAt       DateTime    @default(now())
+
+  @@unique([userId, achievementKey])
+  @@index([userId])
 }

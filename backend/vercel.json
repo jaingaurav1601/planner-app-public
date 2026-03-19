@@ -24,6 +24,10 @@
     {
       "path": "/api/cron/medicines/notify",
       "schedule": "30 7 * * *"
+    },
+    {
+      "path": "/api/cron/check-perfect-days",
+      "schedule": "55 23 * * *"
     }
   ]
 }

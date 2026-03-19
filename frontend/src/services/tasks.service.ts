@@ -1,6 +1,7 @@
 import api from '@/lib/api'
 import type { ApiResponse } from '@/types/api.types'
 import type { TasksResponse, Task, CreateTaskInput, UpdateTaskInput } from '@/types/task.types'
+import type { XPResult } from '@/types/gamification.types'
 
 export const tasksService = {
   getTasks: async (params?: Record<string, string>) => {
@@ -24,7 +25,7 @@ export const tasksService = {
   },
 
   completeTask: async (id: string) => {
-    const { data } = await api.patch<ApiResponse<{ task: Task; streakUpdated: boolean }>>(`/api/tasks/${id}/complete`)
+    const { data } = await api.patch<ApiResponse<{ task: Task; streakUpdated: boolean; xpResult?: XPResult }>>(`/api/tasks/${id}/complete`)
     return data.data
   },
 

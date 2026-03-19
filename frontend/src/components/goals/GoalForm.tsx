@@ -18,6 +18,7 @@ const goalSchema = z
     targetDate: z.string().optional(),
     isRecurring: z.boolean(),
     habitIcon: z.string().optional(),
+    track: z.enum(['FITNESS', 'PRODUCTIVITY']),
   })
   .superRefine((data, ctx) => {
     if (!data.isRecurring && !data.targetDate) {
@@ -50,6 +51,7 @@ export function GoalForm({ open, onClose }: GoalFormProps) {
       targetDate: new Date(Date.now() + 86_400_000).toISOString().split('T')[0],
       isRecurring: false,
       habitIcon: '🎯',
+      track: 'PRODUCTIVITY',
     },
   })
 
@@ -71,6 +73,7 @@ export function GoalForm({ open, onClose }: GoalFormProps) {
     try {
       await createGoal.mutateAsync({
         ...values,
+        track: values.track,
         targetDate: values.isRecurring ? undefined : values.targetDate,
       })
       reset()
@@ -130,6 +133,30 @@ export function GoalForm({ open, onClose }: GoalFormProps) {
               }`} />
             </button>
           </div>
+
+          {/* Fitness goal toggle — only when recurring */}
+          {isRecurring && (
+            <div className="flex items-center justify-between">
+              <div>
+                <Label htmlFor="track">Fitness goal</Label>
+                <p className="text-xs text-muted-foreground mt-0.5">Earns Fitness XP instead of Productivity XP</p>
+              </div>
+              <button
+                id="track"
+                type="button"
+                role="switch"
+                aria-checked={watch('track') === 'FITNESS'}
+                onClick={() => setValue('track', watch('track') === 'FITNESS' ? 'PRODUCTIVITY' : 'FITNESS')}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                  watch('track') === 'FITNESS' ? 'bg-orange-500' : 'bg-[#2a2f3d]'
+                }`}
+              >
+                <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                  watch('track') === 'FITNESS' ? 'translate-x-6' : 'translate-x-1'
+                }`} />
+              </button>
+            </div>
+          )}
 
           {/* Emoji picker — only when recurring */}
           {isRecurring && (

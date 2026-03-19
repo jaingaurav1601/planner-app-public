@@ -3,6 +3,7 @@ import { Prisma, GoalType, GoalStatus } from '@prisma/client'
 import { prisma } from '../../config/database'
 import { AppError } from '../../utils/errors'
 import { createNotification } from '../notifications/notifications.service'
+import { awardXP } from '../gamification/gamification.service'
 
 const GOAL_SELECT = {
   id: true,
@@ -17,6 +18,7 @@ const GOAL_SELECT = {
   updatedAt: true,
   isRecurring: true,
   habitIcon: true,
+  track: true,
 } as const
 
 /**
@@ -54,6 +56,8 @@ export async function checkAndCompleteGoal(goalId: string, userId: string) {
         'Goal completed!',
         `You've completed your goal: ${goal.title}`
       )
+      // Award WEEKLY_GOAL XP — recurring goals already excluded by early return above
+      await awardXP(userId, 'PRODUCTIVITY', 75, 'WEEKLY_GOAL', { goalId, goalTitle: goal.title })
     }
   }
 }
@@ -171,6 +175,7 @@ export async function createGoal(
     targetDate?: Date
     isRecurring?: boolean
     habitIcon?: string
+    track?: string
   }
 ) {
   const goal = await prisma.goal.create({
@@ -182,6 +187,7 @@ export async function createGoal(
       targetDate: data.targetDate ?? null,
       isRecurring: data.isRecurring ?? false,
       habitIcon: data.habitIcon ?? null,
+      track: (data.track as 'FITNESS' | 'PRODUCTIVITY') ?? 'PRODUCTIVITY',
       userId,
     },
     select: GOAL_SELECT,
@@ -237,7 +243,7 @@ export async function createGoal(
 export async function updateGoal(
   id: string,
   userId: string,
-  data: { title?: string; description?: string; status?: string; habitIcon?: string }
+  data: { title?: string; description?: string; status?: string; habitIcon?: string; track?: string }
 ) {
   const existing = await prisma.goal.findFirst({ where: { id, userId } })
   if (!existing) throw new AppError('Goal not found', 404)
@@ -248,6 +254,7 @@ export async function updateGoal(
       ...(data.description !== undefined && { description: data.description }),
       ...(data.status !== undefined && { status: data.status as GoalStatus }),
       ...(data.habitIcon !== undefined && { habitIcon: data.habitIcon }),
+      ...(data.track !== undefined && { track: data.track as 'FITNESS' | 'PRODUCTIVITY' }),
     },
     select: GOAL_SELECT,
   })

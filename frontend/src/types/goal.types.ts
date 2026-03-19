@@ -11,6 +11,7 @@ export interface Goal {
   targetDate: string | null  // null for recurring goals
   isRecurring: boolean
   habitIcon: string | null
+  track?: 'FITNESS' | 'PRODUCTIVITY'
   createdAt: string
   updatedAt: string
 }

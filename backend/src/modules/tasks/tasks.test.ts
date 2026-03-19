@@ -138,6 +138,50 @@ describe('PATCH /api/tasks/:id', () => {
   })
 })
 
+describe('PATCH /api/tasks/:id/complete — XP', () => {
+  it('awards XP when task is completed', async () => {
+    const { prisma: testPrisma } = await import('../../config/database')
+    const task = await testPrisma.task.create({
+      data: { title: 'XP task', status: 'TODO', userId },
+    })
+    const res = await api.patch(`/api/tasks/${task.id}/complete`).set('Authorization', `Bearer ${token}`)
+    expect(res.status).toBe(200)
+    expect(res.body.data.xpResult).toBeDefined()
+    expect(res.body.data.xpResult.newXP).toBeGreaterThan(0)
+
+    const xpLog = await testPrisma.xPLog.findFirst({ where: { userId } })
+    expect(xpLog).not.toBeNull()
+    expect(xpLog?.reason).toBe('HABIT_COMPLETE')
+    expect(xpLog?.track).toBe('PRODUCTIVITY') // no goal → PRODUCTIVITY
+  })
+
+  it('awards FITNESS XP for tasks linked to a FITNESS goal', async () => {
+    const { prisma: testPrisma } = await import('../../config/database')
+    const goal = await testPrisma.goal.create({
+      data: {
+        title: 'Gym',
+        type: 'DAILY',
+        track: 'FITNESS',
+        isRecurring: true,
+        startDate: new Date(),
+        userId,
+      },
+    })
+    const task = await testPrisma.task.create({
+      data: { title: 'Lift weights', status: 'TODO', userId, isHabitTask: true },
+    })
+    await testPrisma.goalTask.create({ data: { goalId: goal.id, taskId: task.id } })
+
+    const res = await api.patch(`/api/tasks/${task.id}/complete`).set('Authorization', `Bearer ${token}`)
+    expect(res.status).toBe(200)
+
+    const xpLog = await testPrisma.xPLog.findFirst({ where: { userId } })
+    expect(xpLog?.track).toBe('FITNESS')
+    expect(xpLog?.amount).toBe(15)
+    expect(res.body.data.xpResult.amountEarned).toBe(15)
+  })
+})
+
 describe('PATCH /api/tasks/:id/complete — HabitLog', () => {
   it('flips HabitLog.missed to false when completing a habit task', async () => {
     // Create a recurring goal

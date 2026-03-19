@@ -1,9 +1,10 @@
 import { startOfDay, endOfDay } from 'date-fns'
 import { prisma } from '../../config/database'
 import { AppError } from '../../utils/errors'
-import { Prisma, TaskStatus, Priority } from '@prisma/client'
+import { Prisma, TaskStatus, Priority, XPTrack } from '@prisma/client'
 import { handleTaskCompletion } from '../streaks/streaks.service'
 import { checkGoalsForTask } from '../goals/goals.service'
+import { awardXP } from '../gamification/gamification.service'
 
 const TASK_SELECT = {
   id: true,
@@ -204,18 +205,35 @@ export async function completeTask(id: string, userId: string) {
 
   await checkGoalsForTask(id, userId)
 
+  // Single query for linked goal — used for both habit log and XP track
+  const linkedGoalTask = await prisma.goalTask.findFirst({
+    where: { taskId: id },
+    include: { goal: { select: { track: true } } },
+  })
+
   // Flip HabitLog if this is a cron-generated habit task
-  if (existing.isHabitTask) {
+  if (existing.isHabitTask && linkedGoalTask) {
     const todayMidnight = startOfDay(new Date())
-    const goalTask = await prisma.goalTask.findFirst({ where: { taskId: id } })
-    if (goalTask) {
-      await prisma.habitLog.upsert({
-        where: { goalId_date: { goalId: goalTask.goalId, date: todayMidnight } },
-        update: { missed: false },
-        create: { goalId: goalTask.goalId, userId: existing.userId, date: todayMidnight, missed: false },
-      })
-    }
+    await prisma.habitLog.upsert({
+      where: { goalId_date: { goalId: linkedGoalTask.goalId, date: todayMidnight } },
+      update: { missed: false },
+      create: { goalId: linkedGoalTask.goalId, userId: existing.userId, date: todayMidnight, missed: false },
+    })
   }
 
-  return { task, streakUpdated }
+  // Determine XP track from linked goal's track field
+  let xpTrack: XPTrack = 'PRODUCTIVITY'
+  let xpAmount = 10
+
+  if (linkedGoalTask?.goal.track === 'FITNESS') {
+    xpTrack = 'FITNESS'
+    xpAmount = 15
+  }
+
+  const xpResult = await awardXP(userId, xpTrack, xpAmount, 'HABIT_COMPLETE', {
+    taskId: id,
+    taskTitle: existing.title,
+  })
+
+  return { task, streakUpdated, xpResult }
 }

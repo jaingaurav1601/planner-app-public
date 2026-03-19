@@ -3,6 +3,7 @@ import { prisma } from '../../config/database'
 import { AppError } from '../../utils/errors'
 import { createNotification } from '../notifications/notifications.service'
 import { STREAK_HISTORY_DAYS, MONDAY } from '../../constants/time'
+import { awardXP } from '../gamification/gamification.service'
 
 /**
  * Pure function — calculates current streak length from a list of task-completion dates.
@@ -85,6 +86,15 @@ export async function handleTaskCompletion(userId: string, completedAt: Date): P
       totalTasksDone: { increment: 1 },
     },
   })
+
+  // Streak milestone XP — split equally between both tracks
+  if (newStreak === 7) {
+    await awardXP(userId, 'FITNESS', 25, 'STREAK_MILESTONE', { streakLength: 7 })
+    await awardXP(userId, 'PRODUCTIVITY', 25, 'STREAK_MILESTONE', { streakLength: 7 })
+  } else if (newStreak === 30) {
+    await awardXP(userId, 'FITNESS', 75, 'STREAK_MILESTONE', { streakLength: 30 })
+    await awardXP(userId, 'PRODUCTIVITY', 75, 'STREAK_MILESTONE', { streakLength: 30 })
+  }
 
   return true
 }

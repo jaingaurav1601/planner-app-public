@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { tasksService } from '@/services/tasks.service'
 import type { CreateTaskInput, UpdateTaskInput } from '@/types/task.types'
 
@@ -40,6 +41,21 @@ export function useCompleteTask() {
         ctx.prevEntries.forEach(([queryKey, data]) => {
           queryClient.setQueryData(queryKey, data)
         })
+      }
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['gamification'] })
+
+      const xp = data?.xpResult
+      if (xp) {
+        const trackLabel = xp.track === 'FITNESS' ? 'Fitness' : 'Productivity'
+        toast.success(`+${xp.amountEarned} ${trackLabel} XP`, { duration: 3000 })
+        if (xp.leveledUp) {
+          toast.success(`Level up! You are now a ${xp.newClassName}`, { duration: 5000 })
+        }
+        for (const achievement of (xp.newAchievements ?? [])) {
+          toast.success(`Achievement unlocked: ${achievement.name}`, { duration: 5000 })
+        }
       }
     },
     onSettled: () => {

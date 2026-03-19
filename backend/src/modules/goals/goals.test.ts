@@ -1,6 +1,6 @@
 import { endOfDay, startOfWeek, endOfWeek } from 'date-fns'
 import { api, createTestUser, getAuthToken } from '../../../tests/helpers/testServer'
-import { resetDb, disconnectTestDb } from '../../../tests/helpers/testDb'
+import { resetDb, disconnectTestDb, testPrisma } from '../../../tests/helpers/testDb'
 
 let token: string
 let userId: string
@@ -185,6 +185,41 @@ describe('POST /api/goals/:id/tasks and progress', () => {
     await api.post(`/api/goals/${goalId}/tasks`).set('Authorization', `Bearer ${token}`).send({ taskId })
     const res = await api.post(`/api/goals/${goalId}/tasks`).set('Authorization', `Bearer ${token}`).send({ taskId })
     expect(res.status).toBe(409)
+  })
+
+  it('awards 75 PRODUCTIVITY XP when a non-recurring goal is completed', async () => {
+    const endOfToday = new Date()
+    endOfToday.setHours(23, 59, 59, 999)
+    const goalRes = await api.post('/api/goals')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Finish book', type: 'DAILY', startDate: new Date().toISOString(), targetDate: endOfToday.toISOString() })
+    const goalId = goalRes.body.data.goal.id
+
+    // Add a task and complete it
+    const taskRes = await api.post('/api/tasks').set('Authorization', `Bearer ${token}`).send({ title: 'Read chapter' })
+    const taskId = taskRes.body.data.task.id
+    await api.post(`/api/goals/${goalId}/tasks`).set('Authorization', `Bearer ${token}`).send({ taskId })
+    await api.patch(`/api/tasks/${taskId}/complete`).set('Authorization', `Bearer ${token}`)
+
+    const xpLog = await testPrisma.xPLog.findFirst({ where: { userId, reason: 'WEEKLY_GOAL' } })
+    expect(xpLog).not.toBeNull()
+    expect(xpLog?.amount).toBe(75)
+    expect(xpLog?.track).toBe('PRODUCTIVITY')
+  })
+
+  it('does not award WEEKLY_GOAL XP for recurring goals', async () => {
+    const goalRes = await api.post('/api/goals')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Daily workout', type: 'DAILY', isRecurring: true, startDate: new Date().toISOString() })
+    const goalId = goalRes.body.data.goal.id
+
+    const taskRes = await api.post('/api/tasks').set('Authorization', `Bearer ${token}`).send({ title: 'Workout' })
+    const taskId = taskRes.body.data.task.id
+    await api.post(`/api/goals/${goalId}/tasks`).set('Authorization', `Bearer ${token}`).send({ taskId })
+    await api.patch(`/api/tasks/${taskId}/complete`).set('Authorization', `Bearer ${token}`)
+
+    const xpLog = await testPrisma.xPLog.findFirst({ where: { userId, reason: 'WEEKLY_GOAL' } })
+    expect(xpLog).toBeNull()
   })
 })
 
