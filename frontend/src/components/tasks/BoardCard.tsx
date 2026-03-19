@@ -9,9 +9,10 @@ import type { Task } from '@/types/task.types'
 
 interface BoardCardProps {
   task: Task
+  onEdit?: (task: Task) => void
 }
 
-export function BoardCard({ task }: BoardCardProps) {
+export function BoardCard({ task, onEdit }: BoardCardProps) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: task.id,
     data: { status: task.status },
@@ -35,9 +36,22 @@ export function BoardCard({ task }: BoardCardProps) {
       }`}
     >
       <CardContent className="py-2.5 px-3">
-        <p className={`text-sm font-medium truncate ${isDone ? 'line-through text-muted-foreground' : ''}`}>
-          {task.title}
-        </p>
+        <div className="flex items-start justify-between gap-1">
+          <p className={`text-sm font-medium truncate ${isDone ? 'line-through text-muted-foreground' : ''}`}>
+            {task.title}
+          </p>
+          {onEdit && (
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); onEdit(task) }}
+              className="text-xs text-muted-foreground hover:text-white flex-shrink-0 transition-colors"
+              aria-label="Edit task"
+            >
+              Edit
+            </button>
+          )}
+        </div>
         <div className="flex items-center gap-2 mt-1.5">
           <TaskPriorityBadge priority={task.priority} />
           {task.category && (

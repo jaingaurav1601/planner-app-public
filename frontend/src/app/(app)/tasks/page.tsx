@@ -21,6 +21,7 @@ export default function TasksPage() {
   const [status, setStatus] = useState('')
   const [priority, setPriority] = useState('')
   const [isFormOpen, setIsFormOpen] = useState(false)
+  const [editingTask, setEditingTask] = useState<import('@/types/task.types').Task | undefined>(undefined)
   const [view, setView] = useState<'list' | 'board'>(() => {
     if (typeof window === 'undefined') return 'list'
     const stored = localStorage.getItem('planner-tasks-view')
@@ -70,14 +71,15 @@ export default function TasksPage() {
       {isError && <p className="text-sm text-destructive mb-4">Failed to load tasks. Please try again.</p>}
 
       {view === 'list' ? (
-        <TaskList tasks={data?.tasks ?? []} isLoading={isLoading} />
+        <TaskList tasks={data?.tasks ?? []} isLoading={isLoading} onEdit={(task) => { setEditingTask(task); setIsFormOpen(true) }} />
       ) : (
-        <TaskBoard tasks={data?.tasks ?? []} isLoading={isLoading} />
+        <TaskBoard tasks={data?.tasks ?? []} isLoading={isLoading} onEdit={(task) => { setEditingTask(task); setIsFormOpen(true) }} />
       )}
 
       <TaskForm
         open={isFormOpen}
-        onOpenChange={setIsFormOpen}
+        onOpenChange={(open) => { setIsFormOpen(open); if (!open) setEditingTask(undefined) }}
+        initialTask={editingTask}
       />
     </FadeContentAny>
   )

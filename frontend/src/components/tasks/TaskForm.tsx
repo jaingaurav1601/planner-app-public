@@ -13,7 +13,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { useCreateTask } from '@/hooks/useTasks'
+import { useCreateTask, useUpdateTask } from '@/hooks/useTasks'
+import type { Task } from '@/types/task.types'
 
 const taskSchema = z.object({
   title: z.string().min(1, 'Title is required'),
@@ -28,10 +29,14 @@ interface TaskFormProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onSuccess?: () => void
+  initialTask?: Task
 }
 
-export function TaskForm({ open, onOpenChange, onSuccess }: TaskFormProps) {
-  const { mutate: createTask, isPending } = useCreateTask()
+export function TaskForm({ open, onOpenChange, onSuccess, initialTask }: TaskFormProps) {
+  const { mutate: createTask, isPending: isCreating } = useCreateTask()
+  const { mutate: updateTask, isPending: isUpdating } = useUpdateTask()
+  const isPending = isCreating || isUpdating
+  const isEditing = !!initialTask
 
   const {
     register,
@@ -40,32 +45,65 @@ export function TaskForm({ open, onOpenChange, onSuccess }: TaskFormProps) {
     formState: { errors },
   } = useForm<TaskFormValues>({
     resolver: zodResolver(taskSchema),
-    defaultValues: { priority: 'MEDIUM' },
+    defaultValues: initialTask
+      ? {
+          title: initialTask.title,
+          description: initialTask.description ?? '',
+          priority: initialTask.priority,
+          dueDate: initialTask.dueDate ? initialTask.dueDate.slice(0, 10) : '',
+        }
+      : { priority: 'MEDIUM' },
   })
 
+  React.useEffect(() => {
+    if (open) {
+      reset(
+        initialTask
+          ? {
+              title: initialTask.title,
+              description: initialTask.description ?? '',
+              priority: initialTask.priority,
+              dueDate: initialTask.dueDate ? initialTask.dueDate.slice(0, 10) : '',
+            }
+          : { priority: 'MEDIUM', title: '', description: '', dueDate: '' }
+      )
+    }
+  }, [open, initialTask, reset])
+
   const onSubmit = (values: TaskFormValues) => {
-    createTask(
-      {
-        title: values.title,
-        description: values.description,
-        priority: values.priority,
-        dueDate: values.dueDate || undefined,
-      },
-      {
+    const data = {
+      title: values.title,
+      description: values.description || undefined,
+      priority: values.priority,
+      dueDate: values.dueDate || undefined,
+    }
+
+    if (isEditing) {
+      updateTask(
+        { id: initialTask.id, data },
+        {
+          onSuccess: () => {
+            onOpenChange(false)
+            onSuccess?.()
+          },
+        }
+      )
+    } else {
+      createTask(data, {
         onSuccess: () => {
           reset()
           onOpenChange(false)
           onSuccess?.()
         },
-      }
-    )
+      })
+    }
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>New Task</DialogTitle>
+          <DialogTitle>{isEditing ? 'Edit Task' : 'New Task'}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 mt-2">
           <div>
@@ -126,7 +164,7 @@ export function TaskForm({ open, onOpenChange, onSuccess }: TaskFormProps) {
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? 'Creating...' : 'Create Task'}
+              {isPending ? (isEditing ? 'Saving...' : 'Creating...') : (isEditing ? 'Save Changes' : 'Create Task')}
             </Button>
           </div>
         </form>

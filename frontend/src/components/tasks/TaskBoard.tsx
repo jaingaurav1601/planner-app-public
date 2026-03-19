@@ -16,9 +16,10 @@ const COLUMNS: { status: 'TODO' | 'IN_PROGRESS' | 'DONE'; label: string }[] = [
 interface TaskBoardProps {
   tasks: Task[]
   isLoading?: boolean
+  onEdit?: (task: Task) => void
 }
 
-export function TaskBoard({ tasks, isLoading }: TaskBoardProps) {
+export function TaskBoard({ tasks, isLoading, onEdit }: TaskBoardProps) {
   const { mutate: updateTask } = useUpdateTask()
   const [activeTask, setActiveTask] = React.useState<Task | null>(null)
 
@@ -75,6 +76,7 @@ export function TaskBoard({ tasks, isLoading }: TaskBoardProps) {
             status={col.status}
             label={col.label}
             tasks={grouped[col.status]}
+            onEdit={onEdit}
           />
         ))}
       </div>

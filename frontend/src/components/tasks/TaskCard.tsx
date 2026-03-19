@@ -7,9 +7,10 @@ import type { Task } from '@/types/task.types'
 interface TaskCardProps {
   task: Task
   onDelete?: (id: string) => void
+  onEdit?: (task: Task) => void
 }
 
-export function TaskCard({ task, onDelete }: TaskCardProps) {
+export function TaskCard({ task, onDelete, onEdit }: TaskCardProps) {
   const isDone = task.status === 'DONE'
 
   return (
@@ -38,6 +39,16 @@ export function TaskCard({ task, onDelete }: TaskCardProps) {
           </div>
         </div>
         <div className="flex items-center gap-1 flex-shrink-0">
+          {onEdit && (
+            <button
+              type="button"
+              onClick={() => onEdit(task)}
+              className="text-xs text-muted-foreground hover:text-white ml-2 transition-colors"
+              aria-label="Edit task"
+            >
+              Edit
+            </button>
+          )}
           {onDelete && (
             <button
               type="button"

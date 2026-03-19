@@ -8,9 +8,10 @@ import type { Task } from '@/types/task.types'
 interface TaskListProps {
   tasks: Task[]
   isLoading?: boolean
+  onEdit?: (task: Task) => void
 }
 
-export function TaskList({ tasks, isLoading }: TaskListProps) {
+export function TaskList({ tasks, isLoading, onEdit }: TaskListProps) {
   const { mutate: deleteTask } = useDeleteTask()
 
   if (isLoading) {
@@ -38,6 +39,7 @@ export function TaskList({ tasks, isLoading }: TaskListProps) {
           key={task.id}
           task={task}
           onDelete={(id) => deleteTask(id)}
+          onEdit={onEdit}
         />
       ))}
     </div>

@@ -9,9 +9,10 @@ interface BoardColumnProps {
   status: 'TODO' | 'IN_PROGRESS' | 'DONE'
   label: string
   tasks: Task[]
+  onEdit?: (task: Task) => void
 }
 
-export function BoardColumn({ status, label, tasks }: BoardColumnProps) {
+export function BoardColumn({ status, label, tasks, onEdit }: BoardColumnProps) {
   const { isOver, setNodeRef } = useDroppable({ id: status })
 
   return (
@@ -33,7 +34,7 @@ export function BoardColumn({ status, label, tasks }: BoardColumnProps) {
             <p className="text-xs text-muted-foreground">No tasks</p>
           </div>
         ) : (
-          tasks.map((task) => <BoardCard key={task.id} task={task} />)
+          tasks.map((task) => <BoardCard key={task.id} task={task} onEdit={onEdit} />)
         )}
       </div>
     </div>
