@@ -194,7 +194,7 @@ export async function checkAchievements(userId: string): Promise<{ key: string; 
   }
 
   const toAward = Object.entries(conditions)
-    .filter(([key, met]) => met && !earnedKeys.has(key))
+    .filter(([key, met]) => met && !earnedKeys.has(key) && achievementNames.has(key))
     .map(([key]) => key)
 
   if (toAward.length > 0) {

@@ -1,9 +1,10 @@
 import { startOfDay, endOfDay } from 'date-fns'
 import { prisma } from '../../config/database'
 import { AppError } from '../../utils/errors'
-import { Prisma, TaskStatus, Priority } from '@prisma/client'
+import { Prisma, TaskStatus, Priority, XPTrack } from '@prisma/client'
 import { handleTaskCompletion } from '../streaks/streaks.service'
 import { checkGoalsForTask } from '../goals/goals.service'
+import { awardXP } from '../gamification/gamification.service'
 
 const TASK_SELECT = {
   id: true,
@@ -217,5 +218,23 @@ export async function completeTask(id: string, userId: string) {
     }
   }
 
-  return { task, streakUpdated }
+  // Determine XP track from linked goal's track field
+  let xpTrack: XPTrack = 'PRODUCTIVITY'
+  let xpAmount = 10
+
+  const linkedGoalTask = await prisma.goalTask.findFirst({
+    where: { taskId: id },
+    include: { goal: { select: { track: true } } },
+  })
+  if (linkedGoalTask?.goal.track === 'FITNESS') {
+    xpTrack = 'FITNESS'
+    xpAmount = 15
+  }
+
+  const xpResult = await awardXP(userId, xpTrack, xpAmount, 'HABIT_COMPLETE', {
+    taskId: id,
+    taskTitle: existing.title,
+  })
+
+  return { task, streakUpdated, xpResult }
 }
