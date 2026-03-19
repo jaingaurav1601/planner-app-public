@@ -58,11 +58,19 @@ export async function awardXP(
   const updated = await prisma.userLevel.upsert({
     where: { userId_track: { userId, track } },
     create: { userId, track, totalXP: amount, level: levelFromXP(amount) },
-    update: { totalXP: { increment: amount }, level: levelFromXP(prevXP + amount) },
+    update: { totalXP: { increment: amount } },
   })
 
   const newXP = updated.totalXP
-  const newLevel = updated.level
+  const newLevel = levelFromXP(newXP)
+
+  if (newLevel !== updated.level) {
+    await prisma.userLevel.update({
+      where: { userId_track: { userId, track } },
+      data: { level: newLevel },
+    })
+  }
+
   const leveledUp = newLevel > prevLevel
   const newAchievements = await checkAchievements(userId)
 
