@@ -1,6 +1,9 @@
 import { Router, Request, Response } from 'express'
 import { processNightlyStreaks, generateHabitTasks, cleanupOldHabitTasks } from '../streaks/streaks.service'
 import { generateDailyDoses, notifyDueDoses } from '../medicines/medicines.service'
+import { awardXP } from '../gamification/gamification.service'
+import { startOfDay, endOfDay } from 'date-fns'
+import { prisma } from '../../config/database'
 import { logger } from '../../utils/logger'
 
 const cronRouter = Router()
@@ -47,6 +50,54 @@ cronRouter.post('/medicines/notify', async (req: Request, res: Response) => {
     res.json({ ok: true })
   } catch (err) {
     logger.error('cron', 'Error notifying due doses', err)
+    res.status(500).json({ error: 'Failed' })
+  }
+})
+
+cronRouter.post('/check-perfect-days', async (req: Request, res: Response) => {
+  if (!verifyCronSecret(req, res)) return
+  try {
+    const today = startOfDay(new Date())
+    const todayEnd = endOfDay(new Date())
+
+    // Find all users who had at least one task today
+    const usersWithTasks = await prisma.task.groupBy({
+      by: ['userId'],
+      where: {
+        scheduledAt: { gte: today, lte: todayEnd },
+        status: { not: 'CANCELLED' },
+      },
+    })
+
+    for (const { userId } of usersWithTasks) {
+      // Check if all non-cancelled tasks for today are DONE
+      const [total, done] = await Promise.all([
+        prisma.task.count({
+          where: { userId, scheduledAt: { gte: today, lte: todayEnd }, status: { not: 'CANCELLED' } },
+        }),
+        prisma.task.count({
+          where: { userId, scheduledAt: { gte: today, lte: todayEnd }, status: 'DONE' },
+        }),
+      ])
+
+      if (total > 0 && total === done) {
+        // Check idempotency — don't award twice for same day
+        const alreadyAwarded = await prisma.xPLog.findFirst({
+          where: {
+            userId,
+            reason: 'PERFECT_DAY',
+            createdAt: { gte: today, lte: todayEnd },
+          },
+        })
+        if (!alreadyAwarded) {
+          await awardXP(userId, 'PRODUCTIVITY', 25, 'PERFECT_DAY')
+        }
+      }
+    }
+
+    res.json({ ok: true })
+  } catch (err) {
+    logger.error('cron', 'Error checking perfect days', err)
     res.status(500).json({ error: 'Failed' })
   }
 })
