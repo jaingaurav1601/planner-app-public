@@ -3,6 +3,7 @@ import { Prisma, GoalType, GoalStatus } from '@prisma/client'
 import { prisma } from '../../config/database'
 import { AppError } from '../../utils/errors'
 import { createNotification } from '../notifications/notifications.service'
+import { awardXP } from '../gamification/gamification.service'
 
 const GOAL_SELECT = {
   id: true,
@@ -54,6 +55,10 @@ export async function checkAndCompleteGoal(goalId: string, userId: string) {
         'Goal completed!',
         `You've completed your goal: ${goal.title}`
       )
+      // Only award WEEKLY_GOAL XP for non-recurring goals (spec §XP Earning Rules)
+      if (!goal.isRecurring) {
+        await awardXP(userId, 'PRODUCTIVITY', 75, 'WEEKLY_GOAL', { goalId, goalTitle: goal.title })
+      }
     }
   }
 }
