@@ -9,6 +9,7 @@ export const createGoalSchema = z
     targetDate: z.coerce.date().optional(),
     isRecurring: z.boolean().optional().default(false),
     habitIcon: z.string().optional(),
+    track: z.enum(['FITNESS', 'PRODUCTIVITY']).optional().default('PRODUCTIVITY'),
   })
   .superRefine((data, ctx) => {
     if (!data.isRecurring && !data.targetDate) {
@@ -21,6 +22,7 @@ export const updateGoalSchema = z.object({
   description: z.string().max(2000).optional(),
   status: z.enum(['ACTIVE', 'COMPLETED', 'FAILED', 'ARCHIVED']).optional(),
   habitIcon: z.string().optional(),
+  track: z.enum(['FITNESS', 'PRODUCTIVITY']).optional(),
 })
 
 export const linkTaskSchema = z.object({

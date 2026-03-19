@@ -26,6 +26,7 @@ export const goalsService = {
     isRecurring?: boolean
     habitIcon?: string
     description?: string
+    track?: string
   }) => {
     const { data: res } = await api.post<ApiResponse<{ goal: Goal }>>('/api/goals', data)
     return res.data
