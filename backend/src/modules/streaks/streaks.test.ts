@@ -1,7 +1,7 @@
 import { subDays, startOfDay } from 'date-fns'
-import { calculateStreakFromLogs } from './streaks.service'
+import { calculateStreakFromLogs, handleTaskCompletion } from './streaks.service'
 import { api, createTestUser, getAuthToken } from '../../../tests/helpers/testServer'
-import { resetDb, disconnectTestDb } from '../../../tests/helpers/testDb'
+import { resetDb, disconnectTestDb, testPrisma } from '../../../tests/helpers/testDb'
 
 // ── Pure unit tests (no DB needed) ──────────────────────────────────────────
 
@@ -124,5 +124,52 @@ describe('POST /api/streaks/freeze', () => {
     await api.post('/api/streaks/freeze').set('Authorization', `Bearer ${token}`)
     const res = await api.post('/api/streaks/freeze').set('Authorization', `Bearer ${token}`)
     expect(res.status).toBe(400)
+  })
+})
+
+describe('handleTaskCompletion — streak milestone XP', () => {
+  it('awards 50 XP total (split 25+25) when streak hits 7', async () => {
+    // Seed 6 existing completion log days (yesterday through 6 days ago)
+    for (let i = 1; i <= 6; i++) {
+      const d = subDays(new Date(), i)
+      await testPrisma.taskCompletionLog.upsert({
+        where: { userId_date: { userId, date: startOfDay(d) } },
+        create: { userId, date: startOfDay(d), taskCount: 1 },
+        update: {},
+      })
+    }
+    await testPrisma.streak.update({
+      where: { userId },
+      data: { currentStreak: 6, lastActiveDate: startOfDay(subDays(new Date(), 1)) },
+    })
+
+    await handleTaskCompletion(userId, new Date())
+
+    const fitnessXP = await testPrisma.xPLog.findFirst({ where: { userId, track: 'FITNESS', reason: 'STREAK_MILESTONE' } })
+    const productivityXP = await testPrisma.xPLog.findFirst({ where: { userId, track: 'PRODUCTIVITY', reason: 'STREAK_MILESTONE' } })
+    expect(fitnessXP?.amount).toBe(25)
+    expect(productivityXP?.amount).toBe(25)
+  })
+
+  it('awards 150 XP total (split 75+75) when streak hits 30', async () => {
+    for (let i = 1; i <= 29; i++) {
+      const d = subDays(new Date(), i)
+      await testPrisma.taskCompletionLog.upsert({
+        where: { userId_date: { userId, date: startOfDay(d) } },
+        create: { userId, date: startOfDay(d), taskCount: 1 },
+        update: {},
+      })
+    }
+    await testPrisma.streak.update({
+      where: { userId },
+      data: { currentStreak: 29, lastActiveDate: startOfDay(subDays(new Date(), 1)) },
+    })
+
+    await handleTaskCompletion(userId, new Date())
+
+    const fitnessXP = await testPrisma.xPLog.findFirst({ where: { userId, track: 'FITNESS', reason: 'STREAK_MILESTONE' } })
+    const productivityXP = await testPrisma.xPLog.findFirst({ where: { userId, track: 'PRODUCTIVITY', reason: 'STREAK_MILESTONE' } })
+    expect(fitnessXP?.amount).toBe(75)
+    expect(productivityXP?.amount).toBe(75)
   })
 })
