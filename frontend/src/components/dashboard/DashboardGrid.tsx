@@ -10,6 +10,7 @@ import { ActivityFeed } from './ActivityFeed'
 import { useStreaks } from '@/hooks/useStreaks'
 import { useTodayGoal, useThisWeekGoal } from '@/hooks/useGoals'
 import { useAnalyticsSummary } from '@/hooks/useAnalytics'
+import { GamificationWidget } from '@/components/gamification/GamificationWidget'
 
 export function DashboardGrid() {
   const { data: streakData, isLoading: streakLoading, isError: streakError } = useStreaks()
@@ -64,6 +65,9 @@ export function DashboardGrid() {
           label="Weekly Goal"
         />
       </div>
+
+      {/* XP Widget */}
+      <GamificationWidget />
 
       {/* Habits Row */}
       <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Habits</p>
