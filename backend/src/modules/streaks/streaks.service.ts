@@ -1,4 +1,4 @@
-import { startOfDay, isSameDay, subDays } from 'date-fns'
+import { startOfDay, startOfWeek, isSameDay, subDays } from 'date-fns'
 import { prisma } from '../../config/database'
 import { AppError } from '../../utils/errors'
 import { createNotification } from '../notifications/notifications.service'
@@ -182,21 +182,22 @@ export async function processNightlyStreaks(): Promise<void> {
 export async function generateHabitTasks(): Promise<void> {
   const now = new Date()
   const todayMidnight = startOfDay(now)
-  const isMonday = now.getDay() === MONDAY
+  const weekStartMidnight = startOfWeek(now, { weekStartsOn: 1 }) // Monday
 
   const recurringGoals = await prisma.goal.findMany({
     where: { isRecurring: true, status: 'ACTIVE' },
   })
 
   for (const goal of recurringGoals) {
-    if (goal.type === 'WEEKLY' && !isMonday) continue
+    // DAILY → task scheduled for today; WEEKLY → task scheduled for Monday of this week
+    const scheduledAt = goal.type === 'WEEKLY' ? weekStartMidnight : todayMidnight
 
-    // Idempotency: check if habit task already exists for today
+    // Idempotency: check if habit task already exists for this period
     const existingTask = await prisma.task.findFirst({
       where: {
         userId: goal.userId,
         isHabitTask: true,
-        scheduledAt: todayMidnight,
+        scheduledAt,
         goalTasks: { some: { goalId: goal.id } },
       },
     })
@@ -207,7 +208,7 @@ export async function generateHabitTasks(): Promise<void> {
         title: goal.title,
         userId: goal.userId,
         isHabitTask: true,
-        scheduledAt: todayMidnight,
+        scheduledAt,
         status: 'TODO',
       },
     })
@@ -215,9 +216,9 @@ export async function generateHabitTasks(): Promise<void> {
     await prisma.goalTask.create({ data: { taskId: task.id, goalId: goal.id } })
 
     await prisma.habitLog.upsert({
-      where: { goalId_date: { goalId: goal.id, date: todayMidnight } },
+      where: { goalId_date: { goalId: goal.id, date: scheduledAt } },
       update: {},
-      create: { goalId: goal.id, userId: goal.userId, date: todayMidnight, missed: true },
+      create: { goalId: goal.id, userId: goal.userId, date: scheduledAt, missed: true },
     })
   }
 }
