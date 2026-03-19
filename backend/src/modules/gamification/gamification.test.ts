@@ -2,11 +2,39 @@ import { api, createTestUser, getAuthToken } from '../../../tests/helpers/testSe
 import { resetDb, disconnectTestDb, testPrisma } from '../../../tests/helpers/testDb'
 import { awardXP, levelFromXP, checkAchievements } from './gamification.service'
 
+const ACHIEVEMENT_KEYS = [
+  { key: 'first_blood', name: 'First Blood', description: 'First fitness habit completed', icon: '⚔️', track: 'FITNESS' },
+  { key: 'iron_will', name: 'Iron Will', description: '30 fitness sessions completed', icon: '💪', track: 'FITNESS' },
+  { key: 'never_skip_monday', name: 'Never Skip Monday', description: '4 consecutive Mondays with fitness', icon: '📅', track: 'FITNESS' },
+  { key: 'century_lifts', name: 'Century Lifts', description: '100 fitness sessions completed', icon: '🏋️', track: 'FITNESS' },
+  { key: 'month_of_steel', name: 'Month of Steel', description: '30-day gym streak', icon: '🦾', track: 'FITNESS' },
+  { key: 'fitness_god', name: 'Godlike', description: 'Reach Fitness God', icon: '👑', track: 'FITNESS' },
+  { key: 'getting_started', name: 'Getting Started', description: 'First task completed', icon: '🚀', track: 'PRODUCTIVITY' },
+  { key: 'century_club', name: 'Century Club', description: '100 tasks completed', icon: '💯', track: 'PRODUCTIVITY' },
+  { key: 'perfect_week', name: 'Perfect Week', description: '7 consecutive perfect days', icon: '⭐', track: 'PRODUCTIVITY' },
+  { key: 'weekly_crusher', name: 'Weekly Crusher', description: 'Complete 5 weekly goals', icon: '🎯', track: 'PRODUCTIVITY' },
+  { key: 'unstoppable', name: 'Unstoppable', description: '50-day overall streak', icon: '⚡', track: 'PRODUCTIVITY' },
+  { key: 'productivity_god', name: 'Productivity God', description: 'Reach Productivity God', icon: '🧠', track: 'PRODUCTIVITY' },
+  { key: 'week_warrior', name: 'Week Warrior', description: '7-day streak', icon: '🔥', track: 'ANY' },
+  { key: 'month_strong', name: 'Month Strong', description: '30-day streak', icon: '🏆', track: 'ANY' },
+  { key: 'rise_knight', name: 'Rise of the Knight', description: 'Reach Knight on any track', icon: '🛡️', track: 'ANY' },
+  { key: 'rise_champion', name: 'Rise of the Champion', description: 'Reach Champion on any track', icon: '⚔️', track: 'ANY' },
+  { key: 'titan_rises', name: 'Titan Rises', description: 'Reach Titan on any track', icon: '🌟', track: 'ANY' },
+  { key: 'the_one', name: 'The One', description: 'Reach God on both tracks', icon: '🔱', track: 'ANY' },
+]
+
 let token: string
 let userId: string
 
 beforeEach(async () => {
   await resetDb()
+  for (const a of ACHIEVEMENT_KEYS) {
+    await testPrisma.achievement.upsert({
+      where: { key: a.key },
+      update: {},
+      create: a,
+    })
+  }
   await createTestUser()
   const auth = await getAuthToken()
   token = auth.accessToken
@@ -105,22 +133,6 @@ describe('checkAchievements — level-based', () => {
 })
 
 describe('GET /api/gamification/profile', () => {
-  beforeEach(async () => {
-    // Seed achievements before every test so the profile endpoint can return all 18.
-    const ACHIEVEMENT_KEYS = [
-      'first_blood','iron_will','never_skip_monday','century_lifts','month_of_steel','fitness_god',
-      'getting_started','century_club','perfect_week','weekly_crusher','unstoppable','productivity_god',
-      'week_warrior','month_strong','rise_knight','rise_champion','titan_rises','the_one',
-    ]
-    for (const key of ACHIEVEMENT_KEYS) {
-      await testPrisma.achievement.upsert({
-        where: { key },
-        update: {},
-        create: { key, name: key, description: key, icon: '🏆', track: 'ANY' },
-      })
-    }
-  })
-
   it('returns empty profile for new user', async () => {
     const res = await api.get('/api/gamification/profile').set('Authorization', `Bearer ${token}`)
     expect(res.status).toBe(200)
