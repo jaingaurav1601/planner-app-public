@@ -172,11 +172,13 @@ describe('PATCH /api/tasks/:id/complete — XP', () => {
     })
     await testPrisma.goalTask.create({ data: { goalId: goal.id, taskId: task.id } })
 
-    await api.patch(`/api/tasks/${task.id}/complete`).set('Authorization', `Bearer ${token}`)
+    const res = await api.patch(`/api/tasks/${task.id}/complete`).set('Authorization', `Bearer ${token}`)
+    expect(res.status).toBe(200)
 
     const xpLog = await testPrisma.xPLog.findFirst({ where: { userId } })
     expect(xpLog?.track).toBe('FITNESS')
     expect(xpLog?.amount).toBe(15)
+    expect(res.body.data.xpResult.amountEarned).toBe(15)
   })
 })
 

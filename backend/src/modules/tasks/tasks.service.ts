@@ -205,27 +205,26 @@ export async function completeTask(id: string, userId: string) {
 
   await checkGoalsForTask(id, userId)
 
+  // Single query for linked goal — used for both habit log and XP track
+  const linkedGoalTask = await prisma.goalTask.findFirst({
+    where: { taskId: id },
+    include: { goal: { select: { track: true } } },
+  })
+
   // Flip HabitLog if this is a cron-generated habit task
-  if (existing.isHabitTask) {
+  if (existing.isHabitTask && linkedGoalTask) {
     const todayMidnight = startOfDay(new Date())
-    const goalTask = await prisma.goalTask.findFirst({ where: { taskId: id } })
-    if (goalTask) {
-      await prisma.habitLog.upsert({
-        where: { goalId_date: { goalId: goalTask.goalId, date: todayMidnight } },
-        update: { missed: false },
-        create: { goalId: goalTask.goalId, userId: existing.userId, date: todayMidnight, missed: false },
-      })
-    }
+    await prisma.habitLog.upsert({
+      where: { goalId_date: { goalId: linkedGoalTask.goalId, date: todayMidnight } },
+      update: { missed: false },
+      create: { goalId: linkedGoalTask.goalId, userId: existing.userId, date: todayMidnight, missed: false },
+    })
   }
 
   // Determine XP track from linked goal's track field
   let xpTrack: XPTrack = 'PRODUCTIVITY'
   let xpAmount = 10
 
-  const linkedGoalTask = await prisma.goalTask.findFirst({
-    where: { taskId: id },
-    include: { goal: { select: { track: true } } },
-  })
   if (linkedGoalTask?.goal.track === 'FITNESS') {
     xpTrack = 'FITNESS'
     xpAmount = 15
