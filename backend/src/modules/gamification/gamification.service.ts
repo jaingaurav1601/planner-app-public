@@ -91,12 +91,17 @@ export async function checkAchievements(userId: string): Promise<{ key: string; 
   const allAchievements = await prisma.achievement.findMany({ select: { key: true, name: true } })
   const achievementNames = new Map(allAchievements.map(a => [a.key, a.name]))
 
-  const [streak, userLevels, fitnessXPLogs, weeklyGoalLogs, perfectDayLogs] =
+  const [streak, userLevels, fitnessSessionCount, recentFitnessLogs, weeklyGoalLogs, perfectDayLogs] =
     await Promise.all([
       prisma.streak.findUnique({ where: { userId } }),
       prisma.userLevel.findMany({ where: { userId } }),
+      prisma.xPLog.count({
+        where: { userId, track: 'FITNESS', reason: 'HABIT_COMPLETE' },
+      }),
       prisma.xPLog.findMany({
         where: { userId, track: 'FITNESS', reason: 'HABIT_COMPLETE' },
+        orderBy: { createdAt: 'desc' },
+        take: 31,
         select: { createdAt: true },
       }),
       prisma.xPLog.count({ where: { userId, reason: 'WEEKLY_GOAL' } }),
@@ -109,7 +114,6 @@ export async function checkAchievements(userId: string): Promise<{ key: string; 
 
   const currentStreak = streak?.currentStreak ?? 0
   const totalTasksDone = streak?.totalTasksDone ?? 0
-  const fitnessSessionCount = fitnessXPLogs.length
   const fitnessLevel = userLevels.find(l => l.track === 'FITNESS')?.level ?? 1
   const productivityLevel = userLevels.find(l => l.track === 'PRODUCTIVITY')?.level ?? 1
   const maxLevel = Math.max(fitnessLevel, productivityLevel)
@@ -157,8 +161,8 @@ export async function checkAchievements(userId: string): Promise<{ key: string; 
   })()
 
   const hasMonthOfSteel = await (async () => {
-    if (fitnessXPLogs.length < 30) return false
-    const days = new Set(fitnessXPLogs.map(l => new Date(l.createdAt).toISOString().split('T')[0]))
+    if (fitnessSessionCount < 30) return false
+    const days = new Set(recentFitnessLogs.map(l => new Date(l.createdAt).toISOString().split('T')[0]))
     const now = new Date()
     for (let i = 0; i < 30; i++) {
       const d = new Date(now)
