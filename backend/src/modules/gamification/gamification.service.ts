@@ -50,24 +50,19 @@ export async function awardXP(
     data: { userId, track, amount, reason, metadata: metadata ? (metadata as Prisma.InputJsonValue) : undefined },
   })
 
-  // Lazy-init and atomically increment UserLevel
+  // Lazy-init and atomically update UserLevel
   const existing = await prisma.userLevel.findUnique({ where: { userId_track: { userId, track } } })
-  const prevLevel = existing?.level ?? 1
+  const prevXP = existing?.totalXP ?? 0
+  const prevLevel = levelFromXP(prevXP)
 
   const updated = await prisma.userLevel.upsert({
     where: { userId_track: { userId, track } },
     create: { userId, track, totalXP: amount, level: levelFromXP(amount) },
-    update: { totalXP: { increment: amount } },
+    update: { totalXP: { increment: amount }, level: levelFromXP(prevXP + amount) },
   })
 
   const newXP = updated.totalXP
-  const newLevel = levelFromXP(newXP)
-
-  await prisma.userLevel.update({
-    where: { userId_track: { userId, track } },
-    data: { level: newLevel },
-  })
-
+  const newLevel = updated.level
   const leveledUp = newLevel > prevLevel
   const newAchievements = await checkAchievements(userId)
 
