@@ -119,3 +119,44 @@ export async function sendMedicineReminderEmail(
   }
   return true
 }
+
+/**
+ * Sends a caregiver invite email to the dependent.
+ * @param to - Invited email address
+ * @param caregiverName - Name of the person sending the invite
+ * @param token - Invite token for the accept link
+ * @returns true if sent, false if failed
+ */
+export async function sendCaregiverInviteEmail(
+  to: string,
+  caregiverName: string,
+  token: string
+): Promise<boolean> {
+  const frontendUrl = process.env.FRONTEND_URL?.split(',')[0]?.trim() || 'http://localhost:3000'
+  const acceptUrl = `${frontendUrl}/caregivers/accept/${token}`
+  const registerUrl = `${frontendUrl}/register?invite=${token}`
+
+  const { error } = await resend.emails.send({
+    from: FROM,
+    to,
+    subject: `${esc(caregiverName)} invited you to link accounts on Planner`,
+    html: `
+      <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
+        <h2 style="margin-bottom:8px">You've been invited</h2>
+        <p style="color:#555">${esc(caregiverName)} wants to help manage your Planner account.</p>
+        <p style="color:#555">This link expires in 72 hours.</p>
+        <a href="${acceptUrl}" style="display:inline-block;margin:16px 0;padding:12px 24px;background:#6366f1;color:#fff;text-decoration:none;border-radius:8px">Accept invite</a>
+        <p style="color:#888;font-size:13px">Don't have an account yet?
+          <a href="${registerUrl}" style="color:#6366f1">Sign up and accept</a>
+        </p>
+        <p style="color:#aaa;font-size:12px">If you didn't expect this, you can ignore this email.</p>
+      </div>
+    `,
+  })
+
+  if (error) {
+    logger.error('email', 'Failed to send caregiver invite email', error)
+    return false
+  }
+  return true
+}
