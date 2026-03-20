@@ -66,6 +66,12 @@ enum GoalTrack {
   PRODUCTIVITY
 }
 
+enum CaregiverStatus {
+  PENDING
+  ACTIVE
+  REVOKED
+}
+
 model User {
   id                 String   @id @default(cuid())
   email              String   @unique
@@ -90,6 +96,9 @@ model User {
   xpLogs             XPLog[]
   userLevels         UserLevel[]
   userAchievements   UserAchievement[]
+  caregiverLinks     CaregiverLink[]   @relation("CaregiverLinks")
+  dependentLinks     CaregiverLink[]   @relation("DependentLinks")
+  caregiverInvites   CaregiverInvite[] @relation("CaregiverSentInvites")
 }
 
 model RefreshToken {
@@ -316,4 +325,32 @@ model UserAchievement {
 
   @@unique([userId, achievementKey])
   @@index([userId])
+}
+
+model CaregiverLink {
+  id          String          @id @default(cuid())
+  caregiverId String
+  caregiver   User            @relation("CaregiverLinks", fields: [caregiverId], references: [id], onDelete: Cascade)
+  dependentId String
+  dependent   User            @relation("DependentLinks", fields: [dependentId], references: [id], onDelete: Cascade)
+  status      CaregiverStatus @default(PENDING)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@unique([caregiverId, dependentId])
+  @@index([dependentId, status])
+  @@index([caregiverId, status])
+}
+
+model CaregiverInvite {
+  id          String   @id @default(cuid())
+  caregiverId String
+  caregiver   User     @relation("CaregiverSentInvites", fields: [caregiverId], references: [id], onDelete: Cascade)
+  email       String
+  token       String   @unique
+  expiresAt   DateTime
+  accepted    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([caregiverId, email])
 }
