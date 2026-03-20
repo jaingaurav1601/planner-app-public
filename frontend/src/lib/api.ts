@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { useAuthStore } from '@/store/authStore'
+import { useCaregiverStore } from '@/store/caregiverStore'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 
@@ -8,11 +9,16 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
-// Request interceptor: attach Bearer token
+// Request interceptor: attach Bearer token and X-Acting-As header
 api.interceptors.request.use((config) => {
   const token = useAuthStore.getState().accessToken
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
+  }
+  const actingAs = useCaregiverStore.getState().actingAs
+  const isRevokeLink = config.method === 'delete' && /^\/api\/caregivers\/links\//.test(config.url ?? '')
+  if (actingAs && !isRevokeLink) {
+    config.headers['X-Acting-As'] = actingAs.id
   }
   return config
 })

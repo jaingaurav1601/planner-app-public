@@ -1,8 +1,9 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, CheckSquare, Target, BarChart3, Settings, Pill, Trophy } from 'lucide-react'
+import { LayoutDashboard, CheckSquare, Target, BarChart3, Settings, Pill, Trophy, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { AccountSwitcher } from '@/components/caregiver/AccountSwitcher'
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -11,6 +12,7 @@ const navItems = [
   { href: '/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/profile', label: 'Profile', icon: Trophy },
   { href: '/medicines', label: 'Medicines', icon: Pill },
+  { href: '/caregivers', label: 'Family', icon: Users },
   { href: '/settings', label: 'Settings', icon: Settings },
 ]
 
@@ -40,6 +42,9 @@ export function Sidebar() {
           </Link>
         ))}
       </nav>
+      <div className="p-4 border-t border-[#1e2d40]">
+        <AccountSwitcher />
+      </div>
     </aside>
   )
 }

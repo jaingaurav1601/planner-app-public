@@ -3,13 +3,14 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAuthStore } from '@/store/authStore'
 import { register as registerService } from '@/services/auth.service'
+import { caregiversService } from '@/services/caregivers.service'
 import { isAxiosError } from 'axios'
 import Link from 'next/link'
 
@@ -27,6 +28,8 @@ type RegisterFormData = z.infer<typeof registerSchema>
 
 export default function RegisterForm() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const inviteToken = searchParams.get('invite')
   const loginStore = useAuthStore(s => s.login)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -41,7 +44,16 @@ export default function RegisterForm() {
     try {
       const result = await registerService(data.name, data.email, data.password)
       loginStore(result.user, result.accessToken, result.refreshToken)
-      router.push('/dashboard')
+      if (inviteToken) {
+        try {
+          await caregiversService.acceptInvite(inviteToken)
+        } catch {
+          // non-critical: user is registered, invite acceptance failure is handled gracefully
+        }
+        router.push('/caregivers')
+      } else {
+        router.push('/dashboard')
+      }
     } catch (err) {
       const message = isAxiosError(err)
         ? err.response?.data?.message ?? 'Something went wrong. Please try again.'
