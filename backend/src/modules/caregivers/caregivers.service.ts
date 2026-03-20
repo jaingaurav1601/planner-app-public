@@ -48,7 +48,8 @@ export async function sendInvite(caregiverId: string, email: string): Promise<vo
     })
   }
 
-  await sendCaregiverInviteEmail(email, caregiver.name, token)
+  const emailSent = await sendCaregiverInviteEmail(email, caregiver.name, token)
+  if (!emailSent) throw new AppError('Invite saved but failed to send email. Please try again.', 502)
 }
 
 export async function acceptInvite(dependentId: string, token: string): Promise<void> {

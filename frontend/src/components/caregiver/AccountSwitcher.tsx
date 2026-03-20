@@ -24,7 +24,7 @@ function getInitials(name: string): string {
 export function AccountSwitcher() {
   const { actingAs, setActingAs } = useCaregiverStore()
   const { data: links, isLoading } = useCaregiverLinks()
-  const currentUser = useAuthStore.getState().user
+  const currentUser = useAuthStore((s) => s.user)
 
   if (isLoading || !links) return null
 

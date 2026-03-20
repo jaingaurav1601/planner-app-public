@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -11,9 +11,11 @@ export default function AcceptInvitePage() {
   const token = params.token as string
   const router = useRouter()
   const { mutate, isPending, isSuccess, isError } = useAcceptCaregiverInvite()
+  const fired = useRef(false)
 
   useEffect(() => {
-    if (token) {
+    if (token && !fired.current) {
+      fired.current = true
       mutate(token)
     }
   }, [token, mutate])

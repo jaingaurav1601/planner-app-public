@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { useAuthStore } from './authStore'
 
 interface ActingAsUser {
   id: string
@@ -15,3 +16,10 @@ export const useCaregiverStore = create<CaregiverState>()((set) => ({
   actingAs: null,
   setActingAs: (user) => set({ actingAs: user }),
 }))
+
+// Clear actingAs whenever the user logs out (accessToken becomes null)
+useAuthStore.subscribe((state, prev) => {
+  if (prev.accessToken && !state.accessToken) {
+    useCaregiverStore.getState().setActingAs(null)
+  }
+})
