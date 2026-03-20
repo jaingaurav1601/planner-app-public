@@ -10,6 +10,13 @@ export interface AuthenticatedRequest extends Request {
     email: string
     timezone: string
   }
+  /** Set by actingAs middleware — always the real logged-in user, even when acting as a dependent. */
+  originalUser: {
+    id: string
+    name: string
+    email: string
+    timezone: string
+  }
 }
 
 export async function authMiddleware(
@@ -33,5 +40,6 @@ export async function authMiddleware(
   if (!user) throw new AppError('User not found', 401)
 
   ;(req as AuthenticatedRequest).user = user
+  ;(req as AuthenticatedRequest).originalUser = user
   next()
 }
