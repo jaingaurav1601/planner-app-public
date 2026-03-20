@@ -173,7 +173,7 @@ cd "/Users/gauravjain/ai-projects/planner app/backend" && npm test -- --testPath
 
 Expected: PASS (the task list endpoint returns 200).
 
-- [ ] **Step 2: Add caregiverInvite + caregiverLink to resetDb**
+- [ ] **Step 3: Add caregiverInvite + caregiverLink to resetDb**
 
 In `backend/tests/helpers/testDb.ts`, add before `await testPrisma.user.deleteMany()`:
 
