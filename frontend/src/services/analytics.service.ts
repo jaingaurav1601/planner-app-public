@@ -48,9 +48,10 @@ export const analyticsService = {
     }))
   },
 
-  getProductivityByCategory: async (): Promise<ProductivityByCategoryDataPoint[]> => {
+  getProductivityByCategory: async (params?: { startDate?: string; endDate?: string }): Promise<ProductivityByCategoryDataPoint[]> => {
     const { data } = await api.get<ApiResponse<{ data: ProductivityByCategoryDataPoint[] }>>(
-      '/api/analytics/productivity-by-category'
+      '/api/analytics/productivity-by-category',
+      { params }
     )
     return data.data.data
   },

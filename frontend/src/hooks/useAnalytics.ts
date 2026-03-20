@@ -23,17 +23,17 @@ export function useStreakHistory(days = 30) {
   })
 }
 
-export function useGoalCompletion(params?: { type?: string }) {
+export function useGoalCompletion(params?: { type?: string; startDate?: string; endDate?: string }) {
   return useQuery({
     queryKey: ['analytics', 'goal-completion', params],
     queryFn: () => analyticsService.getGoalCompletion(params),
   })
 }
 
-export function useProductivityByCategory() {
+export function useProductivityByCategory(params?: { startDate?: string; endDate?: string }) {
   return useQuery({
-    queryKey: ['analytics', 'productivity-by-category'],
-    queryFn: () => analyticsService.getProductivityByCategory(),
+    queryKey: ['analytics', 'productivity-by-category', params],
+    queryFn: () => analyticsService.getProductivityByCategory(params),
   })
 }
 

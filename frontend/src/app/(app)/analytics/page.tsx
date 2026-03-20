@@ -22,8 +22,8 @@ export default function AnalyticsPage() {
 
   const completionRate = useCompletionRate(startDate, endDate)
   const streakHistory = useStreakHistory(30)
-  const goalCompletion = useGoalCompletion()
-  const productivityByCategory = useProductivityByCategory()
+  const goalCompletion = useGoalCompletion({ startDate, endDate })
+  const productivityByCategory = useProductivityByCategory({ startDate, endDate })
 
   return (
     <FadeContentAny className="p-6 space-y-6">
