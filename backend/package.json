@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "ts-node-dev --respawn src/index.ts",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "prisma migrate deploy && tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
     "test": "jest",
     "postinstall": "prisma generate",
