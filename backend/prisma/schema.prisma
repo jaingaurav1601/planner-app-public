@@ -381,8 +381,8 @@ model Project {
   name        String
   description String?
   status      ProjectStatus @default(ACTIVE)
-  createdById String
-  createdBy   User          @relation("ProjectsCreated", fields: [createdById], references: [id])
+  createdById String?
+  createdBy   User?         @relation("ProjectsCreated", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
@@ -408,8 +408,8 @@ model ProjectInvite {
   id        String      @id @default(cuid())
   projectId String
   project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  invitedBy String
-  inviter   User        @relation("ProjectInvitesSent", fields: [invitedBy], references: [id], onDelete: Cascade)
+  invitedBy String?
+  inviter   User?       @relation("ProjectInvitesSent", fields: [invitedBy], references: [id], onDelete: SetNull)
   email     String
   role      ProjectRole @default(MEMBER)
   token     String      @unique
