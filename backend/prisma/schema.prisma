@@ -72,6 +72,17 @@ enum CaregiverStatus {
   REVOKED
 }
 
+enum ProjectRole {
+  OWNER
+  MEMBER
+  VIEWER
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ARCHIVED
+}
+
 model User {
   id                 String   @id @default(cuid())
   email              String   @unique
@@ -99,6 +110,10 @@ model User {
   caregiverLinks     CaregiverLink[]   @relation("CaregiverLinks")
   dependentLinks     CaregiverLink[]   @relation("DependentLinks")
   caregiverInvites   CaregiverInvite[] @relation("CaregiverSentInvites")
+  projectMemberships  ProjectMember[]
+  assignedTasks       Task[]           @relation("AssignedTasks")
+  projectInvitesSent  ProjectInvite[]  @relation("ProjectInvitesSent")
+  projectsCreated     Project[]        @relation("ProjectsCreated")
 }
 
 model RefreshToken {
@@ -143,9 +158,15 @@ model Task {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   isHabitTask  Boolean    @default(false)
+  projectId  String?
+  project    Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assigneeId String?
+  assignee   User?    @relation("AssignedTasks", fields: [assigneeId], references: [id], onDelete: SetNull)
 
   @@index([userId, scheduledAt])
   @@index([userId, status])
+  @@index([projectId])
+  @@index([assigneeId])
 }
 
 model Goal {
@@ -353,4 +374,49 @@ model CaregiverInvite {
   createdAt   DateTime @default(now())
 
   @@index([caregiverId, email])
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  status      ProjectStatus @default(ACTIVE)
+  createdById String
+  createdBy   User          @relation("ProjectsCreated", fields: [createdById], references: [id])
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  members     ProjectMember[]
+  tasks       Task[]
+  invites     ProjectInvite[]
+}
+
+model ProjectMember {
+  id        String      @id @default(cuid())
+  projectId String
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      ProjectRole @default(MEMBER)
+  joinedAt  DateTime    @default(now())
+
+  @@unique([projectId, userId])
+  @@index([userId, role])
+}
+
+model ProjectInvite {
+  id        String      @id @default(cuid())
+  projectId String
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  invitedBy String
+  inviter   User        @relation("ProjectInvitesSent", fields: [invitedBy], references: [id], onDelete: Cascade)
+  email     String
+  role      ProjectRole @default(MEMBER)
+  token     String      @unique
+  expiresAt DateTime
+  accepted  Boolean     @default(false)
+  createdAt DateTime    @default(now())
+
+  @@index([projectId])
+  @@index([projectId, email])
 }
