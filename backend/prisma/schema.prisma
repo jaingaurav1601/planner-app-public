@@ -209,6 +209,7 @@ model Streak {
   lastActiveDate   DateTime?
   freezesAvailable Int       @default(2)
   freezesUsed      Int       @default(0)
+  lastFreezeUsed   DateTime?
   totalTasksDone   Int       @default(0)
   updatedAt        DateTime  @updatedAt
 }

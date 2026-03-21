@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express'
 import { processNightlyStreaks, generateHabitTasks, cleanupOldHabitTasks } from '../streaks/streaks.service'
 import { generateDailyDoses, notifyDueDoses } from '../medicines/medicines.service'
+import { processDueReminders } from '../reminders/reminders.service'
 import { awardXP } from '../gamification/gamification.service'
 import { startOfDay, endOfDay } from 'date-fns'
 import { prisma } from '../../config/database'
@@ -98,6 +99,17 @@ cronRouter.get('/check-perfect-days', async (req: Request, res: Response) => {
     res.json({ ok: true })
   } catch (err) {
     logger.error('cron', 'Error checking perfect days', err)
+    res.status(500).json({ error: 'Failed' })
+  }
+})
+
+cronRouter.get('/reminders/process', async (req: Request, res: Response) => {
+  if (!verifyCronSecret(req, res)) return
+  try {
+    await processDueReminders()
+    res.json({ ok: true })
+  } catch (err) {
+    logger.error('cron', 'Error processing due reminders', err)
     res.status(500).json({ error: 'Failed' })
   }
 })

@@ -242,10 +242,17 @@ export async function completeTask(id: string, userId: string) {
     xpAmount = 15
   }
 
-  const xpResult = await awardXP(userId, xpTrack, xpAmount, 'HABIT_COMPLETE', {
-    taskId: id,
-    taskTitle: existing.title,
+  // Guard against re-awarding XP when a task is reopened then re-completed
+  const alreadyAwarded = await prisma.xPLog.findFirst({
+    where: { userId, reason: 'HABIT_COMPLETE', metadata: { path: ['taskId'], equals: id } },
   })
+
+  const xpResult = alreadyAwarded
+    ? null
+    : await awardXP(userId, xpTrack, xpAmount, 'HABIT_COMPLETE', {
+        taskId: id,
+        taskTitle: existing.title,
+      })
 
   return { task, streakUpdated, xpResult }
 }

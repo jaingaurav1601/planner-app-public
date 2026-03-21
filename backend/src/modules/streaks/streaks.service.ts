@@ -124,11 +124,16 @@ export async function applyStreakFreeze(userId: string) {
   if (streak.freezesAvailable <= 0) {
     throw new AppError('No streak freezes available', 400)
   }
+  // Prevent burning multiple freezes in a single day
+  if (streak.lastFreezeUsed && isSameDay(streak.lastFreezeUsed, new Date())) {
+    throw new AppError('A streak freeze has already been used today', 400)
+  }
   return prisma.streak.update({
     where: { userId },
     data: {
       freezesAvailable: { decrement: 1 },
       freezesUsed: { increment: 1 },
+      lastFreezeUsed: new Date(),
     },
   })
 }
