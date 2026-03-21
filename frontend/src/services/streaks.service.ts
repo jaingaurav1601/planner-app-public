@@ -4,7 +4,7 @@ import type { Streak } from '@/types/streak.types'
 
 export const streaksService = {
   getStreaks: async (): Promise<Streak> => {
-    const { data } = await api.get<ApiResponse<Streak>>('/api/streaks')
-    return data.data
+    const { data } = await api.get<ApiResponse<{ streak: Streak }>>('/api/streaks')
+    return data.data.streak
   },
 }
