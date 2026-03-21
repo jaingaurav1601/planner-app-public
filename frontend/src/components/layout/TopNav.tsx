@@ -12,6 +12,7 @@ import {
 import { useAuthStore } from '@/store/authStore'
 import { logout } from '@/services/auth.service'
 import { NotificationDropdown } from './NotificationDropdown'
+import { AccountSwitcher } from '@/components/caregiver/AccountSwitcher'
 
 export function TopNav() {
   const router = useRouter()
@@ -27,7 +28,7 @@ export function TopNav() {
 
   return (
     <header className="h-16 border-b bg-[#0d1117] border-[#1e2d40] flex items-center justify-between px-6">
-      <div />
+      <div className="w-48"><AccountSwitcher /></div>
       <div className="flex items-center gap-3">
         <NotificationDropdown />
         <DropdownMenu>

@@ -1,11 +1,13 @@
 'use client'
 
 import React, { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useCaregiverLinks, useSendCaregiverInvite, useRevokeCaregiverLink } from '@/hooks/useCaregivers'
+import { useCaregiverStore } from '@/store/caregiverStore'
 import { format } from 'date-fns'
 // @ts-ignore
 import ShinyText from '@/components/reactbits/ShinyText'
@@ -16,6 +18,8 @@ const FadeContentAny = FadeContent as any
 
 export default function CaregiversPage() {
   const [email, setEmail] = useState('')
+  const router = useRouter()
+  const setActingAs = useCaregiverStore((s) => s.setActingAs)
 
   const { data, isLoading, isError } = useCaregiverLinks()
   const sendInvite = useSendCaregiverInvite()
@@ -39,7 +43,7 @@ export default function CaregiversPage() {
         <h1 className="text-2xl font-bold mb-1">
           <ShinyText>Family</ShinyText>
         </h1>
-        <p className="text-sm text-muted-foreground">Manage caregiver access to your account.</p>
+        <p className="text-sm text-muted-foreground">Manage your family or care relationships.</p>
       </div>
 
       {isError && (
@@ -49,7 +53,8 @@ export default function CaregiversPage() {
       {/* Send Invite */}
       <Card className="mb-6 bg-[#0d1420] border-white/10">
         <CardHeader>
-          <CardTitle className="text-base">Invite a caregiver</CardTitle>
+          <CardTitle className="text-base">Add someone to manage</CardTitle>
+          <CardDescription>Enter the email of the person whose account you&apos;d like to help manage.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSendInvite} className="flex flex-col sm:flex-row gap-3">
@@ -96,14 +101,28 @@ export default function CaregiversPage() {
                     <p className="text-sm font-medium">{link.dependent?.name}</p>
                     <p className="text-xs text-muted-foreground">{link.dependent?.email}</p>
                   </div>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    disabled={revokeLink.isPending}
-                    onClick={() => revokeLink.mutate(link.id)}
-                  >
-                    Revoke
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        if (link.dependent) {
+                          setActingAs({ id: link.dependent.id, name: link.dependent.name })
+                          router.push('/dashboard')
+                        }
+                      }}
+                    >
+                      Switch to account
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      disabled={revokeLink.isPending}
+                      onClick={() => revokeLink.mutate(link.id)}
+                    >
+                      Revoke
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
             ))}
@@ -128,11 +147,19 @@ export default function CaregiversPage() {
           <div className="space-y-2">
             {managedBy.map((link) => (
               <Card key={link.id} className="bg-[#0d1420] border-white/10">
-                <CardContent className="flex items-center py-3 px-4">
+                <CardContent className="flex items-center justify-between py-3 px-4">
                   <div>
                     <p className="text-sm font-medium">{link.caregiver?.name}</p>
                     <p className="text-xs text-muted-foreground">{link.caregiver?.email}</p>
                   </div>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    disabled={revokeLink.isPending}
+                    onClick={() => revokeLink.mutate(link.id)}
+                  >
+                    Revoke
+                  </Button>
                 </CardContent>
               </Card>
             ))}
@@ -164,6 +191,14 @@ export default function CaregiversPage() {
                       Expires {format(new Date(invite.expiresAt), 'MMM d, yyyy')}
                     </p>
                   </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={sendInvite.isPending}
+                    onClick={() => sendInvite.mutate(invite.email)}
+                  >
+                    Resend
+                  </Button>
                 </CardContent>
               </Card>
             ))}

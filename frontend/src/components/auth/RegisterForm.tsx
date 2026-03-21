@@ -83,6 +83,16 @@ export default function RegisterForm() {
         <CardDescription>Sign up for Planner App</CardDescription>
       </CardHeader>
       <CardContent>
+        {inviteToken && (
+          <div className="mb-4 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-4 py-3 text-sm text-indigo-300">
+            You were invited to join Planner. Create your account to accept the invitation.
+          </div>
+        )}
+        {projectInviteToken && (
+          <div className="mb-4 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-4 py-3 text-sm text-indigo-300">
+            You were invited to join a project. Create your account to accept the invitation.
+          </div>
+        )}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name">Name</Label>
