@@ -14,6 +14,13 @@ Two small, self-contained frontend features that complete functionality already 
 
 Neither feature requires backend changes.
 
+### Prerequisites
+
+Before implementing Feature 2, install the shadcn AlertDialog component (not currently in the project):
+```bash
+cd frontend && npx shadcn@latest add alert-dialog
+```
+
 ---
 
 ## Feature 1: Categories UI
@@ -40,7 +47,7 @@ Categories are managed **inline on the Tasks page** — no dedicated `/categorie
 - **Delete:** each existing category row has a red ✕ button; deletion is immediate with a confirmation toast
 - Color palette: `["#6366f1","#10b981","#f59e0b","#ef4444","#3b82f6","#8b5cf6","#ec4899","#64748b"]`
 - Duplicate name validation (backend returns 409 — display inline error)
-- No rename/recolor for now (YAGNI)
+- No rename/recolor for now (YAGNI — the backend exposes `PATCH /api/categories/:id` but it is intentionally not wired up in this release)
 
 #### 3. Task Form Category Picker (modify `frontend/src/components/tasks/TaskForm.tsx`)
 
@@ -50,6 +57,7 @@ Categories are managed **inline on the Tasks page** — no dedicated `/categorie
 - A "none" chip is always shown to clear the selection
 - When there are no categories, show "No categories yet — create one in Tasks" hint
 - Selected category chip shows a white 2px ring
+- **Form integration:** `TaskForm` uses `react-hook-form` + Zod. Add `categoryId: z.string().optional()` to the schema. Control the chip picker with `setValue('categoryId', id)` + `watch('categoryId')` — do NOT manage it as separate `useState` outside the form, so `categoryId` is included in the form's submit payload automatically.
 
 #### 4. Category badge on task cards
 
@@ -72,14 +80,9 @@ useDeleteCategory()    → invalidates ['categories'] + ['tasks']
 ```
 
 **Modify existing hooks** `frontend/src/hooks/useTasks.ts`:
-- Pass `categoryId` query param when a category filter is active
+- Pass `categoryId` query param when a category filter is active. Note: `useTasks` already supports `params?: Record<string,string>` — the change is just passing `{ categoryId }` from the Tasks page when a filter is active. No structural change to the hook or service is required.
 
-**Modify existing** `frontend/src/services/tasks.service.ts`:
-- Accept optional `categoryId` filter in `getTasks()`
-
-**Modify existing types** `frontend/src/types/task.types.ts`:
-- Add `category?: { id: string; name: string; color: string }` to `Task`
-- Add `categoryId?: string` to `CreateTaskInput` / `UpdateTaskInput`
+**`frontend/src/types/task.types.ts`** — already contains `categoryId?: string` and `category?: { id: string; name: string; color: string }` on both `Task` and input types. No change needed; skip this file.
 
 ### UX Flows
 
@@ -124,7 +127,7 @@ useApplyFreeze()  → invalidates ['streaks'] on success
 
 1. Dashboard loads → StreakWidget shows "🧊 Use Freeze" if `freezesAvailable > 0`
 2. User clicks button → AlertDialog opens: "Use a streak freeze? You have 2 remaining."
-3. User clicks "Use Freeze" → POST /api/streaks/freeze → on success: toast "Freeze applied! Your streak is protected." + invalidate streaks query → widget re-renders with `freezesAvailable - 1`
+3. User clicks "Use Freeze" → POST /api/streaks/freeze → on success: toast "Freeze applied! Your streak is protected." + invalidate `['streaks']` and `['tasks']` queries → widget re-renders with `freezesAvailable - 1`
 4. If 0 freezes remaining → button is hidden entirely
 
 ---
@@ -164,10 +167,7 @@ useApplyFreeze()  → invalidates ['streaks'] on success
 |------|--------|
 | `frontend/src/components/tasks/TaskForm.tsx` | Add category chip picker field |
 | `frontend/src/components/tasks/TaskItem.tsx` (or list row) | Show category badge |
-| `frontend/src/app/(app)/tasks/page.tsx` | Add CategoryFilterBar, pass activeCategory filter |
-| `frontend/src/hooks/useTasks.ts` | Accept categoryId filter param |
-| `frontend/src/services/tasks.service.ts` | Pass categoryId query param |
-| `frontend/src/types/task.types.ts` | Add category fields |
+| `frontend/src/app/(app)/tasks/page.tsx` | Add CategoryFilterBar, pass `{ categoryId }` to useTasks when filter active |
 | `frontend/src/services/streaks.service.ts` | Add `applyFreeze()` |
 | `frontend/src/hooks/useStreaks.ts` | Add `useApplyFreeze()` |
 | `frontend/src/components/dashboard/StreakWidget.tsx` | Add freeze button + AlertDialog |
