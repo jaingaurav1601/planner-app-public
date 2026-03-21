@@ -7,4 +7,7 @@ export const streaksService = {
     const { data } = await api.get<ApiResponse<{ streak: Streak }>>('/api/streaks')
     return data.data.streak
   },
+  applyFreeze: async (): Promise<void> => {
+    await api.post('/api/streaks/freeze')
+  },
 }
