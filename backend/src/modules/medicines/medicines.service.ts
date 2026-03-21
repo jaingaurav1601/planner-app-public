@@ -2,6 +2,7 @@ import { prisma } from '../../config/database'
 import { AppError } from '../../utils/errors'
 import { fromZonedTime, format } from 'date-fns-tz'
 import { DoseStatus } from '@prisma/client'
+import { awardXP } from '../gamification/gamification.service'
 
 const MEDICINE_SELECT = {
   id: true,
@@ -108,6 +109,30 @@ export async function logDose(id: string, userId: string, status: DoseStatus) {
     data: { status, loggedAt: new Date() },
     select: DOSE_LOG_SELECT,
   })
+
+  if (status === 'TAKEN') {
+    const medicineName = log.medicine.name
+    const dosage = log.medicine.dosage
+    const taskTitle = dosage ? `Took ${medicineName} ${dosage}` : `Took ${medicineName}`
+
+    await Promise.all([
+      // Create a completed task so it shows in the task activity log
+      prisma.task.create({
+        data: {
+          userId,
+          title: taskTitle,
+          status: 'DONE',
+          completedAt: new Date(),
+          priority: 'MEDIUM',
+        },
+      }),
+      // Award 5 XP for taking a dose
+      awardXP(userId, 'PRODUCTIVITY', 5, 'HABIT_COMPLETE', {
+        doseLogId: id,
+        medicineName,
+      }),
+    ])
+  }
 
   return {
     id: log.id,
