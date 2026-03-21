@@ -56,10 +56,12 @@ export function BoardCard({ task, onEdit }: BoardCardProps) {
           <TaskPriorityBadge priority={task.priority} />
           {task.category && (
             <span
-              className="w-2 h-2 rounded-full flex-shrink-0"
+              data-testid="category-badge"
+              className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium text-white"
               style={{ backgroundColor: task.category.color }}
-              title={task.category.name}
-            />
+            >
+              {task.category.name}
+            </span>
           )}
           {task.dueDate && (
             <span className="text-xs text-muted-foreground">

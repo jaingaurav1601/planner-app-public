@@ -28,6 +28,15 @@ export function TaskCard({ task, onDelete, onEdit }: TaskCardProps) {
           )}
           <div className="flex items-center gap-2 mt-2">
             <TaskPriorityBadge priority={task.priority} />
+            {task.category && (
+              <span
+                data-testid="category-badge"
+                className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium text-white"
+                style={{ backgroundColor: task.category.color }}
+              >
+                {task.category.name}
+              </span>
+            )}
             <span className="text-xs text-muted-foreground capitalize">
               {task.status.replace('_', ' ')}
             </span>
