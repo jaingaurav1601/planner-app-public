@@ -7,6 +7,8 @@ export const createTaskSchema = z.object({
   categoryId: z.string().optional(),
   scheduledAt: z.coerce.date().optional(),
   dueDate: z.coerce.date().optional(),
+  projectId: z.string().optional(),
+  assigneeId: z.string().optional(),
 })
 
 export const updateTaskSchema = z.object({
@@ -17,6 +19,7 @@ export const updateTaskSchema = z.object({
   categoryId: z.string().nullable().optional(),
   scheduledAt: z.coerce.date().nullable().optional(),
   dueDate: z.coerce.date().nullable().optional(),
+  assigneeId: z.string().nullable().optional(),
 })
 
 export const taskQuerySchema = z.object({

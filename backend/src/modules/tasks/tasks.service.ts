@@ -121,6 +121,8 @@ export async function createTask(
     categoryId?: string
     scheduledAt?: Date
     dueDate?: Date
+    projectId?: string
+    assigneeId?: string
   }
 ) {
   return prisma.task.create({
@@ -132,6 +134,8 @@ export async function createTask(
       scheduledAt: data.scheduledAt,
       dueDate: data.dueDate,
       userId,
+      ...(data.projectId && { projectId: data.projectId }),
+      ...(data.assigneeId && { assigneeId: data.assigneeId }),
     },
     select: TASK_SELECT,
   })
@@ -156,6 +160,7 @@ export async function updateTask(
     categoryId?: string | null
     scheduledAt?: Date | null
     dueDate?: Date | null
+    assigneeId?: string | null
   }
 ) {
   const existing = await prisma.task.findFirst({ where: { id, userId } })
@@ -171,6 +176,7 @@ export async function updateTask(
       ...(data.categoryId !== undefined && { categoryId: data.categoryId }),
       ...(data.scheduledAt !== undefined && { scheduledAt: data.scheduledAt }),
       ...(data.dueDate !== undefined && { dueDate: data.dueDate }),
+      ...(data.assigneeId !== undefined && { assigneeId: data.assigneeId }),
     },
     select: TASK_SELECT,
   })
