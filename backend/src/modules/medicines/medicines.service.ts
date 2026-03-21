@@ -34,10 +34,25 @@ export async function createMedicine(
   userId: string,
   data: { name: string; dosage?: string; times: string[] }
 ) {
-  return prisma.medicine.create({
+  const medicine = await prisma.medicine.create({
     data: { userId, ...data },
-    select: MEDICINE_SELECT,
+    include: { user: { select: { id: true, timezone: true } } },
   })
+
+  // Generate today's dose logs immediately so the user sees them right away
+  const tz = medicine.user.timezone || 'UTC'
+  const todayInTz = format(new Date(), 'yyyy-MM-dd', { timeZone: tz })
+  const upserts = medicine.times.map((time) => {
+    const scheduledAt = fromZonedTime(`${todayInTz} ${time}:00`, tz)
+    return prisma.doseLog.upsert({
+      where: { medicineId_scheduledAt: { medicineId: medicine.id, scheduledAt } },
+      update: {},
+      create: { medicineId: medicine.id, userId, scheduledAt, status: 'PENDING' },
+    })
+  })
+  await Promise.all(upserts)
+
+  return prisma.medicine.findUniqueOrThrow({ where: { id: medicine.id }, select: MEDICINE_SELECT })
 }
 
 export async function updateMedicine(
