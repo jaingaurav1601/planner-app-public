@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useAuthStore } from '@/store/authStore'
 import { register as registerService } from '@/services/auth.service'
 import { caregiversService } from '@/services/caregivers.service'
+import { projectsService } from '@/services/projects.service'
 import { isAxiosError } from 'axios'
 import Link from 'next/link'
 
@@ -30,6 +31,8 @@ export default function RegisterForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const inviteToken = searchParams.get('invite')
+  const projectInviteToken = searchParams.get('projectInvite')
+  const redirectParam = searchParams.get('redirect')
   const loginStore = useAuthStore(s => s.login)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -48,9 +51,18 @@ export default function RegisterForm() {
         try {
           await caregiversService.acceptInvite(inviteToken)
         } catch {
-          // non-critical: user is registered, invite acceptance failure is handled gracefully
+          // non-critical
         }
         router.push('/caregivers')
+      } else if (projectInviteToken) {
+        try {
+          await projectsService.acceptInvite(projectInviteToken)
+        } catch {
+          // non-critical
+        }
+        router.push('/projects')
+      } else if (redirectParam && redirectParam.startsWith('/')) {
+        router.push(redirectParam)
       } else {
         router.push('/dashboard')
       }

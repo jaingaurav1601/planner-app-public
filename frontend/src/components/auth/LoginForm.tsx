@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -22,6 +22,7 @@ type LoginFormData = z.infer<typeof loginSchema>
 
 export default function LoginForm() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const loginStore = useAuthStore(s => s.login)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -36,7 +37,8 @@ export default function LoginForm() {
     try {
       const result = await login(data.email, data.password)
       loginStore(result.user, result.accessToken, result.refreshToken)
-      router.push('/dashboard')
+      const redirect = searchParams.get('redirect')
+      router.push(redirect && redirect.startsWith('/') ? redirect : '/dashboard')
     } catch (err) {
       const message = isAxiosError(err)
         ? err.response?.data?.message ?? 'Something went wrong. Please try again.'
@@ -84,7 +86,10 @@ export default function LoginForm() {
           </Button>
           <p className="text-sm text-center text-muted-foreground">
             Don&apos;t have an account?{' '}
-            <Link href="/register" className="text-primary hover:underline">Sign up</Link>
+            <Link
+              href={searchParams.get('redirect') ? `/register?redirect=${encodeURIComponent(searchParams.get('redirect')!)}` : '/register'}
+              className="text-primary hover:underline"
+            >Sign up</Link>
           </p>
         </form>
       </CardContent>
