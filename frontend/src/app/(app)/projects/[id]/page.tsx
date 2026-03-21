@@ -78,7 +78,7 @@ export default function ProjectDetailPage() {
   const tasks = tasksData?.tasks ?? []
   const members = project?.members ?? []
 
-  const currentMember = members.find((m) => m.userId === user?.id)
+  const currentMember = members.find((m) => (m.userId ?? m.user?.id) === user?.id)
   const isOwner = currentMember?.role === 'OWNER'
 
   function handleAddTask(e: React.FormEvent) {
