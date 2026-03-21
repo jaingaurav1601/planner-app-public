@@ -31,7 +31,7 @@
     },
     {
       "path": "/api/cron/reminders/process",
-      "schedule": "*/15 * * * *"
+      "schedule": "0 8 * * *"
     }
   ]
 }
