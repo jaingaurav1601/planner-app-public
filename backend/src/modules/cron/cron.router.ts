@@ -19,7 +19,7 @@ function verifyCronSecret(req: Request, res: Response): boolean {
   return true
 }
 
-cronRouter.post('/update-streaks', async (req: Request, res: Response) => {
+cronRouter.get('/update-streaks', async (req: Request, res: Response) => {
   if (!verifyCronSecret(req, res)) return
   try {
     await processNightlyStreaks()       // Phase 1: existing streak logic
@@ -32,7 +32,7 @@ cronRouter.post('/update-streaks', async (req: Request, res: Response) => {
   }
 })
 
-cronRouter.post('/medicines/generate', async (req: Request, res: Response) => {
+cronRouter.get('/medicines/generate', async (req: Request, res: Response) => {
   if (!verifyCronSecret(req, res)) return
   try {
     await generateDailyDoses()
@@ -43,7 +43,7 @@ cronRouter.post('/medicines/generate', async (req: Request, res: Response) => {
   }
 })
 
-cronRouter.post('/medicines/notify', async (req: Request, res: Response) => {
+cronRouter.get('/medicines/notify', async (req: Request, res: Response) => {
   if (!verifyCronSecret(req, res)) return
   try {
     await notifyDueDoses()
@@ -54,7 +54,7 @@ cronRouter.post('/medicines/notify', async (req: Request, res: Response) => {
   }
 })
 
-cronRouter.post('/check-perfect-days', async (req: Request, res: Response) => {
+cronRouter.get('/check-perfect-days', async (req: Request, res: Response) => {
   if (!verifyCronSecret(req, res)) return
   try {
     const today = startOfDay(new Date())
