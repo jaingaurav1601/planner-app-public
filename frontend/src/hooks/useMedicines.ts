@@ -13,7 +13,10 @@ export function useCreateMedicine() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: CreateMedicineInput) => medicinesService.createMedicine(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['medicines'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['medicines'] })
+      queryClient.invalidateQueries({ queryKey: ['doses', 'today'] })
+    },
   })
 }
 
