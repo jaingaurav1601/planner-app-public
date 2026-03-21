@@ -8,6 +8,7 @@ import { TaskFilters } from '@/components/tasks/TaskFilters'
 import { TaskForm } from '@/components/tasks/TaskForm'
 import { ViewToggle } from '@/components/tasks/ViewToggle'
 import { useTasks } from '@/hooks/useTasks'
+import { CategoryFilterBar } from '@/components/tasks/CategoryFilterBar'
 // @ts-ignore
 import ShinyText from '@/components/reactbits/ShinyText'
 // @ts-ignore
@@ -22,6 +23,7 @@ export default function TasksPage() {
   const [priority, setPriority] = useState('')
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingTask, setEditingTask] = useState<import('@/types/task.types').Task | undefined>(undefined)
+  const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null)
   const [view, setView] = useState<'list' | 'board'>(() => {
     if (typeof window === 'undefined') return 'list'
     const stored = localStorage.getItem('planner-tasks-view')
@@ -43,6 +45,7 @@ export default function TasksPage() {
   if (debouncedSearch) params.search = debouncedSearch
   if (status && view !== 'board') params.status = status
   if (priority) params.priority = priority
+  if (activeCategoryId) params.categoryId = activeCategoryId
 
   const { data, isLoading, isError } = useTasks(Object.keys(params).length > 0 ? params : undefined)
 
@@ -57,6 +60,11 @@ export default function TasksPage() {
           <Button onClick={() => setIsFormOpen(true)}>+ New Task</Button>
         </div>
       </div>
+
+      <CategoryFilterBar
+        activeCategoryId={activeCategoryId}
+        onCategoryChange={setActiveCategoryId}
+      />
 
       <TaskFilters
         search={searchInput}
