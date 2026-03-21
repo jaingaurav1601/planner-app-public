@@ -17,6 +17,8 @@ const TASK_SELECT = {
   completedAt: true,
   categoryId: true,
   userId: true,
+  projectId: true,
+  assigneeId: true,
   createdAt: true,
   updatedAt: true,
   category: { select: { id: true, name: true, color: true } },
@@ -42,23 +44,27 @@ export async function getTasks(
 ) {
   const { status, priority, categoryId, date, search, page = 1, limit = 20 } = query
 
-  const where: Prisma.TaskWhereInput = { userId }
+  // Visibility: personal tasks (no project) OR project tasks assigned to the user
+  const filters: Prisma.TaskWhereInput[] = [
+    { OR: [{ userId, projectId: null }, { assigneeId: userId }] },
+  ]
 
-  if (status) where.status = status as TaskStatus
-  if (priority) where.priority = priority as Priority
-  if (categoryId) where.categoryId = categoryId
+  if (status) filters.push({ status: status as TaskStatus })
+  if (priority) filters.push({ priority: priority as Priority })
+  if (categoryId) filters.push({ categoryId })
   if (date) {
-    where.scheduledAt = {
-      gte: startOfDay(date),
-      lte: endOfDay(date),
-    }
+    filters.push({ scheduledAt: { gte: startOfDay(date), lte: endOfDay(date) } })
   }
   if (search) {
-    where.OR = [
-      { title: { contains: search, mode: 'insensitive' } },
-      { description: { contains: search, mode: 'insensitive' } },
-    ]
+    filters.push({
+      OR: [
+        { title: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+      ],
+    })
   }
+
+  const where: Prisma.TaskWhereInput = { AND: filters }
 
   const [tasks, total] = await Promise.all([
     prisma.task.findMany({

@@ -18,6 +18,8 @@ import cronRouter from './modules/cron/cron.router'
 import medicinesRouter from './modules/medicines/medicines.router'
 import gamificationRouter from './modules/gamification/gamification.router'
 import { caregiversRouter } from './modules/caregivers/caregivers.router'
+import { projectInvitesRouter } from './modules/projects/project-invites.router'
+import { projectsRouter } from './modules/projects/projects.router'
 
 const app = express()
 
@@ -46,6 +48,8 @@ app.use('/api/cron', cronRouter)
 app.use('/api/medicines', medicinesRouter)
 app.use('/api/gamification', gamificationRouter)
 app.use('/api/caregivers', caregiversRouter)
+app.use('/api/project-invites', projectInvitesRouter)
+app.use('/api/projects', projectsRouter)
 
 app.use(errorMiddleware)
 

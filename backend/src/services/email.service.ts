@@ -160,3 +160,41 @@ export async function sendCaregiverInviteEmail(
   }
   return true
 }
+
+/**
+ * Sends a project invite email. Transactional — not subject to the daily cap.
+ */
+export async function sendProjectInviteEmail(
+  to: string,
+  inviterName: string,
+  projectName: string,
+  role: string,
+  token: string
+): Promise<boolean> {
+  const frontendUrl = process.env.FRONTEND_URL?.split(',')[0]?.trim() || 'http://localhost:3000'
+  const acceptUrl = `${frontendUrl}/project-invite/accept/${token}`
+  const registerUrl = `${frontendUrl}/register?projectInvite=${token}`
+
+  const { error } = await resend.emails.send({
+    from: FROM,
+    to,
+    subject: `${esc(inviterName)} invited you to join "${esc(projectName)}" on Planner`,
+    html: `
+      <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
+        <h2 style="margin-bottom:8px">Project invitation</h2>
+        <p style="color:#555">${esc(inviterName)} invited you to join <strong>${esc(projectName)}</strong> as a ${esc(role.toLowerCase())}.</p>
+        <p style="color:#555">This link expires in 72 hours.</p>
+        <a href="${acceptUrl}" style="display:inline-block;margin:16px 0;padding:12px 24px;background:#6366f1;color:#fff;text-decoration:none;border-radius:8px">Accept invite</a>
+        <p style="color:#888;font-size:13px">Don't have an account?
+          <a href="${registerUrl}" style="color:#6366f1">Sign up and join</a>
+        </p>
+      </div>
+    `,
+  })
+
+  if (error) {
+    logger.error('email', 'Failed to send project invite email', error)
+    return false
+  }
+  return true
+}
