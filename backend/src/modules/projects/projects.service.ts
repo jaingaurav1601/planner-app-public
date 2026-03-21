@@ -148,6 +148,12 @@ export async function inviteMember(
     if (alreadyMember) throw new AppError('User is already a member of this project', 409)
   }
 
+  // Prevent duplicate pending invites for the same email
+  const existingInvite = await prisma.projectInvite.findFirst({
+    where: { projectId, email: input.email, accepted: false, expiresAt: { gt: new Date() } },
+  })
+  if (existingInvite) throw new AppError('An invite for this email is already pending', 409)
+
   const project = await prisma.project.findUnique({
     where: { id: projectId },
     select: { name: true },
@@ -168,6 +174,7 @@ export async function inviteMember(
     },
   })
 
+  // Send email best-effort — invite is already persisted and can be resent
   await sendProjectInviteEmail(input.email, inviterName, project.name, input.role, token)
 
   return { invite }
@@ -180,17 +187,19 @@ export async function acceptInvite(token: string, userId: string) {
     throw new AppError('This invite link is invalid or has expired', 400)
   }
 
-  const alreadyMember = await prisma.projectMember.findFirst({
-    where: { projectId: invite.projectId, userId },
-  })
-  if (alreadyMember) throw new AppError('You are already a member of this project', 409)
+  // Use an interactive transaction to atomically check membership and create it
+  const member = await prisma.$transaction(async (tx) => {
+    const alreadyMember = await tx.projectMember.findFirst({
+      where: { projectId: invite.projectId, userId },
+    })
+    if (alreadyMember) throw new AppError('You are already a member of this project', 409)
 
-  const [member] = await prisma.$transaction([
-    prisma.projectMember.create({
+    const newMember = await tx.projectMember.create({
       data: { projectId: invite.projectId, userId, role: invite.role },
-    }),
-    prisma.projectInvite.update({ where: { token }, data: { accepted: true } }),
-  ])
+    })
+    await tx.projectInvite.update({ where: { token }, data: { accepted: true } })
+    return newMember
+  })
 
   const project = await prisma.project.findUnique({ where: { id: invite.projectId } })
 
