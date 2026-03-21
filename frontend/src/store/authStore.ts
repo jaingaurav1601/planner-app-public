@@ -6,6 +6,7 @@ interface User {
   name: string
   email: string
   timezone: string
+  createdAt?: string
 }
 
 interface AuthState {

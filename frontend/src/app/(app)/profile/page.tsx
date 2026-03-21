@@ -40,7 +40,7 @@ export default function ProfilePage() {
         dominantClass={profile.dominantClass}
         dominantLevel={profile.dominantLevel}
         totalXP={profile.totalXP}
-        memberSince={new Date().toISOString()}
+        memberSince={user?.createdAt ?? new Date().toISOString()}
       />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
