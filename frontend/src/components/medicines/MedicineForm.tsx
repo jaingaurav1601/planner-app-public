@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { Plus, X } from 'lucide-react'
 import { useCreateMedicine, useUpdateMedicine } from '@/hooks/useMedicines'
 import type { Medicine } from '@/types/medicine.types'
+import { isAxiosError } from 'axios'
 
 interface MedicineFormProps {
   open: boolean
@@ -24,12 +25,14 @@ export function MedicineForm({ open, onOpenChange, medicine }: MedicineFormProps
   const [name, setName] = useState('')
   const [dosage, setDosage] = useState('')
   const [times, setTimes] = useState<string[]>(['08:00'])
+  const [error, setError] = useState<string | null>(null)
 
   const { mutate: createMedicine, isPending: isCreating } = useCreateMedicine()
   const { mutate: updateMedicine, isPending: isUpdating } = useUpdateMedicine()
   const isPending = isCreating || isUpdating
 
   useEffect(() => {
+    setError(null)
     if (medicine) {
       setName(medicine.name)
       setDosage(medicine.dosage ?? '')
@@ -55,18 +58,25 @@ export function MedicineForm({ open, onOpenChange, medicine }: MedicineFormProps
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    setError(null)
     const payload = {
       name: name.trim(),
       dosage: dosage.trim() || undefined,
       times,
     }
+    const onError = (err: unknown) => {
+      const message = isAxiosError(err)
+        ? err.response?.data?.message ?? 'Something went wrong. Please try again.'
+        : 'An unexpected error occurred.'
+      setError(message)
+    }
     if (medicine) {
       updateMedicine(
         { id: medicine.id, data: payload },
-        { onSuccess: () => onOpenChange(false) }
+        { onSuccess: () => onOpenChange(false), onError }
       )
     } else {
-      createMedicine(payload, { onSuccess: () => onOpenChange(false) })
+      createMedicine(payload, { onSuccess: () => onOpenChange(false), onError })
     }
   }
 
@@ -139,6 +149,9 @@ export function MedicineForm({ open, onOpenChange, medicine }: MedicineFormProps
               </Button>
             )}
           </div>
+          {error && (
+            <p className="text-sm text-red-400 text-center">{error}</p>
+          )}
           <div className="pt-2">
             <Button
               type="submit"
