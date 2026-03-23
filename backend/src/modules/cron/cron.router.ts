@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express'
+import { timingSafeEqual } from 'crypto'
 import { processNightlyStreaks, generateHabitTasks, cleanupOldHabitTasks } from '../streaks/streaks.service'
 import { generateDailyDoses, notifyDueDoses } from '../medicines/medicines.service'
 import { processDueReminders } from '../reminders/reminders.service'
@@ -11,9 +12,18 @@ const cronRouter = Router()
 
 function verifyCronSecret(req: Request, res: Response): boolean {
   const secret = process.env.CRON_SECRET
-  if (!secret) return true // local dev: skip check
-  const auth = req.headers['authorization']
-  if (auth !== `Bearer ${secret}`) {
+  if (!secret) {
+    // CRON_SECRET must be set in all environments
+    res.status(500).json({ error: 'CRON_SECRET not configured' })
+    return false
+  }
+  const auth = req.headers['authorization'] ?? ''
+  const expected = `Bearer ${secret}`
+  // Constant-time comparison to prevent timing attacks
+  const authBuf = Buffer.alloc(expected.length, 0)
+  authBuf.write(auth)
+  const expectedBuf = Buffer.from(expected)
+  if (authBuf.length !== expectedBuf.length || !timingSafeEqual(authBuf, expectedBuf)) {
     res.status(401).json({ error: 'Unauthorized' })
     return false
   }

@@ -1,24 +1,27 @@
 # Planner App
 
-A full-stack productivity planner with streaks, goals, reminders, and analytics — better than TimePlanner.
+A full-stack productivity planner with tasks, goals, streaks, medicines, gamification, and family/caregiver support.
 
 ![Node.js](https://img.shields.io/badge/Node.js-18%2B-green?logo=node.js)
-![Next.js](https://img.shields.io/badge/Next.js-14-black?logo=next.js)
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14%2B-blue?logo=postgresql)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?logo=typescript)
+![License](https://img.shields.io/badge/license-MIT-blue)
 
 ---
 
 ## Features
 
-- Task scheduling with priorities (LOW/MEDIUM/HIGH/URGENT), categories, and due dates
-- Daily & weekly goals with task linking and auto-completion
-- Streak tracking with freeze tokens and nightly cron jobs
-- Email reminders via nodemailer with cron delivery
-- In-app notifications (task reminder, streak at risk, goal completed, streak broken)
-- Analytics dashboard: completion rate, streak history, goal completion, productivity by category
-- JWT auth with access (15m) + refresh (7d) tokens and rotation with reuse detection
-- Real-time notification polling every 30s
+- **Tasks** — scheduling with priorities (LOW/MEDIUM/HIGH/URGENT), categories, due dates, projects
+- **Goals** — daily & weekly goals with task linking and auto-completion detection
+- **Streaks** — daily streak tracking with freeze tokens and nightly cron processing
+- **Medicines** — medication schedule with dose logging, daily reminders, and history
+- **Gamification** — XP system, levels, achievements across Productivity/Health/Fitness tracks
+- **Family/Caregiver** — invite family members to manage each other's data; account switching with full acting-as support
+- **Projects** — collaborative task lists with member invites
+- **Notifications** — in-app + email notifications via [Resend](https://resend.com)
+- **Analytics** — completion rates, streak history, productivity by category/hour
+- **Auth** — JWT access + refresh tokens with rotation and reuse detection
 
 ---
 
@@ -26,50 +29,61 @@ A full-stack productivity planner with streaks, goals, reminders, and analytics 
 
 | Layer | Technologies |
 |-------|-------------|
-| **Frontend** | Next.js 14 App Router, TypeScript, Tailwind CSS, shadcn/ui v4, React Query v5, Zustand, Axios, Recharts, react-hook-form + Zod |
-| **Backend** | Node.js, Express, TypeScript, Prisma ORM, PostgreSQL, JWT, bcryptjs, nodemailer, node-cron, Zod |
+| **Frontend** | Next.js 16 App Router, TypeScript, Tailwind CSS, shadcn/ui, React Query v5, Zustand, Axios, Recharts |
+| **Backend** | Express 5, TypeScript, Prisma ORM, PostgreSQL (Neon), JWT, bcryptjs, Resend, Zod |
+| **Infra** | Vercel (frontend + backend serverless), Neon Postgres, Vercel Cron |
 
 ---
 
 ## Prerequisites
 
 - Node.js 18+
-- PostgreSQL 14+
+- PostgreSQL 14+ (or a [Neon](https://neon.tech) account for hosted Postgres)
+- [Resend](https://resend.com) account for email
 - npm 9+
 
 ---
 
-## Setup Instructions
+## Local Setup
 
-1. **Clone the repo**
-   ```bash
-   git clone https://github.com/<your-username>/planner-app.git
-   cd planner-app
-   ```
+### 1. Clone the repo
 
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
+```bash
+git clone https://github.com/jaingaurav1601/planner-app.git
+cd planner-app
+npm install
+```
 
-3. **Configure environment variables**
-   ```bash
-   cp .env.example backend/.env
-   # Edit backend/.env with your values
-   ```
+### 2. Configure backend environment
 
-4. **Set up the database**
-   ```bash
-   cd backend
-   npx prisma migrate dev
-   npx ts-node prisma/seed.ts   # optional demo data
-   ```
+```bash
+cp backend/.env.example backend/.env
+# Edit backend/.env with your database URL, JWT secrets, and Resend API key
+```
 
-5. **Start development servers**
-   ```bash
-   cd ..
-   npm run dev
-   ```
+### 3. Configure frontend environment
+
+```bash
+cp frontend/.env.example frontend/.env.local
+# NEXT_PUBLIC_API_URL=http://localhost:4000 is the default — no change needed for local dev
+```
+
+### 4. Set up the database
+
+```bash
+cd backend
+npx prisma migrate dev
+npx ts-node prisma/seed.ts   # optional: seed with demo data
+cd ..
+```
+
+### 5. Start both servers
+
+```bash
+npm run dev
+# Frontend: http://localhost:3000
+# Backend:  http://localhost:4000
+```
 
 ---
 
@@ -77,54 +91,52 @@ A full-stack productivity planner with streaks, goals, reminders, and analytics 
 
 ### Backend (`backend/.env`)
 
-| Variable | Description |
-|----------|-------------|
-| `DATABASE_URL` | PostgreSQL connection string for development |
-| `DATABASE_TEST_URL` | PostgreSQL connection string for test database |
-| `JWT_ACCESS_SECRET` | Secret key for signing access tokens |
-| `JWT_REFRESH_SECRET` | Secret key for signing refresh tokens |
-| `JWT_ACCESS_EXPIRES_IN` | Access token expiry (e.g. `15m`) |
-| `JWT_REFRESH_EXPIRES_IN` | Refresh token expiry (e.g. `7d`) |
-| `SMTP_HOST` | SMTP server hostname |
-| `SMTP_PORT` | SMTP server port (e.g. `587`) |
-| `SMTP_USER` | SMTP username / email address |
-| `SMTP_PASS` | SMTP password or app password |
-| `SMTP_FROM` | Display name + address for outgoing mail |
-| `PORT` | Port for the Express server (default `4000`) |
-| `NODE_ENV` | Runtime environment (`development` / `production` / `test`) |
-| `FRONTEND_URL` | URL of the frontend app for CORS and email links |
+See [`backend/.env.example`](backend/.env.example) for the full template.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `DATABASE_URL` | Yes | Postgres connection string (port 6543 for Neon pooler) |
+| `DIRECT_URL` | Yes | Direct Postgres URL for migrations |
+| `JWT_ACCESS_SECRET` | Yes | ≥32 random chars — `openssl rand -hex 32` |
+| `JWT_REFRESH_SECRET` | Yes | ≥32 random chars — `openssl rand -hex 32` |
+| `RESEND_API_KEY` | Yes | API key from [resend.com](https://resend.com) |
+| `RESEND_FROM_EMAIL` | Yes | Verified sender address |
+| `CRON_SECRET` | Yes | Random secret for securing cron endpoints |
+| `FRONTEND_URL` | Yes | Allowed CORS origin(s), comma-separated |
 
 ### Frontend (`frontend/.env.local`)
 
-| Variable | Description |
-|----------|-------------|
-| `NEXT_PUBLIC_API_URL` | Base URL of the backend API (e.g. `http://localhost:4000`) |
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `NEXT_PUBLIC_API_URL` | Yes | Backend URL (e.g. `http://localhost:4000`) |
 
 ---
 
 ## Running Tests
 
 ```bash
-# Backend tests (79 tests)
+# Backend (Jest)
 cd backend && npm test
 
-# Frontend tests (28 tests)
+# Frontend (Vitest/Jest)
 cd frontend && npm test
 ```
 
 ---
 
-## API Overview
+## Deployment (Vercel)
 
-| Group | Base Path | Description |
-|-------|-----------|-------------|
-| Auth | `/api/auth` | Register, login, logout, token refresh |
-| Tasks | `/api/tasks` | CRUD for tasks, completion, filtering by category/priority |
-| Goals | `/api/goals` | Create/manage daily & weekly goals, link tasks |
-| Streaks | `/api/streaks` | View current streak, use freeze tokens |
-| Reminders | `/api/reminders` | Schedule and manage email reminders for tasks |
-| Notifications | `/api/notifications` | List, mark-read, and dismiss in-app notifications |
-| Analytics | `/api/analytics` | Completion rates, streak history, productivity by category |
+Both frontend and backend deploy to Vercel independently.
+
+```bash
+# Backend
+cd backend && vercel --prod
+
+# Frontend
+cd frontend && vercel --prod
+```
+
+Set all environment variables in the Vercel project settings. Vercel automatically sets `CRON_SECRET` for cron job endpoints — no manual configuration needed.
 
 ---
 
@@ -132,20 +144,32 @@ cd frontend && npm test
 
 ```
 planner-app/
-├── backend/           # Express + Prisma API
-│   ├── prisma/        # Schema, migrations, seed
-│   ├── src/           # Routes, controllers, services, middleware
-│   └── tests/         # Jest test suites
-├── frontend/          # Next.js 14 App Router
-│   ├── public/        # Static assets
-│   └── src/           # Pages, components, hooks, stores
-├── .env.example       # Template for backend/.env
-├── package.json       # Monorepo root (npm workspaces)
-└── README.md
+├── backend/
+│   ├── api/index.ts          # Vercel serverless entry point
+│   ├── prisma/               # Schema, migrations, seed
+│   └── src/
+│       ├── modules/          # Feature modules (auth, tasks, goals, medicines, ...)
+│       ├── middleware/        # auth, actingAs, validate, error
+│       └── services/         # Email, token
+├── frontend/
+│   └── src/
+│       ├── app/              # Next.js App Router pages
+│       ├── components/       # UI components by feature
+│       ├── hooks/            # React Query hooks
+│       ├── services/         # API client wrappers
+│       └── store/            # Zustand state
+├── docs/                     # Design specs and implementation plans
+└── package.json              # Monorepo root (npm workspaces)
 ```
+
+---
+
+## Security
+
+Found a vulnerability? Please email `jaingauravgj16@gmail.com` rather than opening a public issue.
 
 ---
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE)
